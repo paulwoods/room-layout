@@ -161,11 +161,13 @@ export function moveRoom(house: House, roomId: string, x: number, y: number): Ho
 /** The Room's outline in plan coordinates: rotated about its first Corner, then moved into place. */
 export function planOutline(room: Room): Outline {
   const shape = outline(room.walls, room.closure)
-  const { x, y, rotation } = room.placement
-  return { ...shape, corners: shape.corners.map(c => {
-    const r = quarterTurn(c, rotation)
-    return { x: round(r.x + x), y: round(r.y + y) }
-  }) }
+  return { ...shape, corners: shape.corners.map(c => toPlan(room, c)) }
+}
+
+/** A point in a Room's own coordinates, moved onto the Floor Plan by the Room's placement. */
+export function toPlan(room: Room, p: Point): Point {
+  const r = quarterTurn(p, room.placement.rotation)
+  return { x: round(r.x + room.placement.x), y: round(r.y + room.placement.y) }
 }
 
 /** A reference Floor's Room outlines, drawn faintly under another Floor: every Floor shares one origin, so they need no offset. */

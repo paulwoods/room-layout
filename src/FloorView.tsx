@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { addRoom, deleteOpening, deleteRoom, moveRoom, putOpening, referenceOutlines, roomOpenings, rotateRoom, setWallThickness, updateRoom, type Floor, type House } from './core/house'
+import { floorDxf } from './core/dxf'
 import { floorPlanSvg } from './core/planSvg'
+import { download } from './download'
 import { count } from './format'
 import { FloorPlan } from './FloorPlan'
-import { download } from './HouseView'
 import { AddForm } from './NameForms'
 import { RoomView } from './RoomView'
 
@@ -57,12 +58,6 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
           onWallThickness={(id, wall, thickness) => onChange(setWallThickness(house, id, wall, thickness))}
         />
       )}
-      {floor.rooms.length > 0 && (
-        <div className="export">
-          <button onClick={() => download(`${house.name} ${floor.name}.svg`, floorPlanSvg(floor), 'image/svg+xml')}>Export SVG</button>
-          <button onClick={() => printPdf(`${house.name} ${floor.name}`, floorPlanSvg(floor))}>Export PDF</button>
-        </div>
-      )}
       <ul className="list">
         {floor.rooms.map(r => (
           <li key={r.id} className="floor">
@@ -74,6 +69,12 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
         ))}
       </ul>
       <AddForm placeholder="Room name" button="Add Room" onAdd={name => onChange(addRoom(house, floor.id, name))} />
+      <div className="export">
+        Export
+        <button onClick={() => download(floorDxf(floor), `${house.name} ${floor.name}.dxf`, 'application/dxf')}>DXF</button>
+        <button onClick={() => download(floorPlanSvg(floor), `${house.name} ${floor.name}.svg`, 'image/svg+xml')}>SVG</button>
+        <button onClick={() => printPdf(`${house.name} ${floor.name}`, floorPlanSvg(floor))}>PDF</button>
+      </div>
     </main>
   )
 }
