@@ -40,18 +40,16 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .outline .room-label { font-weight: 600; }
 .ceiling, .reference-floor { display: flex; align-items: center; gap: .5rem; }
 .plan { display: block; width: 100%; height: 55vh; touch-action: none; border: 1px solid #ccd; background: #fafbfd; user-select: none; }
-.plan polygon, .plan polyline { fill: #e8eef6; fill-opacity: .85; stroke: #1f3a5f; stroke-width: 2; cursor: move; }
-.plan polyline { fill: none; }
-.plan .selected polygon, .plan .selected polyline { stroke: #c0392b; stroke-width: 3; }
-.plan .reference polygon, .plan .reference polyline { fill: #888; fill-opacity: .12; stroke: #888; stroke-width: 1.5; stroke-dasharray: 6 4; pointer-events: none; }
+/* Colours and sizes come from the drawing (core/planSvg.ts); these are only for the screen. */
+.plan polygon, .plan polyline, .plan text { vector-effect: non-scaling-stroke; stroke-width: 2; }
+.plan .opening polygon, .plan .reference > * { stroke-width: 1; }
+.plan .opening text { stroke-width: 3; }
+.plan .room { cursor: move; }
+.plan .selected .room { stroke: #c0392b; stroke-width: 3; }
+.plan .reference, .plan .wall, .plan .opening, .plan text { pointer-events: none; }
 .plan .reference polyline { fill: none; }
-.has-reference > g:not(.reference) polygon { fill-opacity: .5; }
-.plan circle { fill: #c0392b; }
-.plan text { font-size: 14px; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.has-reference .room { fill-opacity: .5; }
 .rotate { width: 100%; margin-top: .5rem; }
-.plan .wall { stroke: none; pointer-events: none; fill-opacity: 1; }
-.plan .wall.external { fill: #4a5568; }
-.plan .wall.shared { fill: #a0aec0; }
 .walls .kind { flex: 1; }
 .walls .thickness { flex: 0 0 5rem; }
 .undo { position: fixed; right: 1rem; bottom: 1rem; display: flex; gap: .5rem; z-index: 1; }
@@ -64,7 +62,13 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .add-opening input { flex: 1 1 8rem; }
 .add-opening button { flex-basis: 100%; }
 .outline .opening { stroke-linecap: butt; }
-.outline .opening.door, .plan .opening.door polygon { stroke: #b7791f; fill: #fbd38d; }
-.outline .opening.window, .plan .opening.window polygon { stroke: #2b6cb0; fill: #bee3f8; }
-.plan .opening polygon { stroke-width: 1; fill-opacity: 1; pointer-events: none; }
-.plan .opening text { font-size: 12px; fill: #1a202c; stroke: #fff; stroke-width: 3; paint-order: stroke; }
+.outline .opening.door { stroke: #b7791f; fill: #fbd38d; }
+.outline .opening.window { stroke: #2b6cb0; fill: #bee3f8; }
+.export { display: flex; gap: .5rem; margin-top: .5rem; }
+.export button { flex: 1; }
+.print-page { display: none; }
+@media print {
+  body > :not(.print-page) { display: none !important; }
+  .print-page { display: block; }
+  .print-page svg { display: block; width: 100%; height: auto; max-height: 95vh; }
+}

@@ -65,10 +65,13 @@ export function HouseView({ house, onChange, onDelete, onBack }: Props) {
 }
 
 /** Download the House as a save-file, for moving it to another device or keeping a backup. */
-function exportHouse(house: House) {
+const exportHouse = (house: House) => download(`${house.name}.room-layout.json`, toSaveFile(house), 'application/json')
+
+/** Save a file to the device through the browser's download. */
+export function download(name: string, text: string, type: string) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([toSaveFile(house)], { type: 'application/json' }))
-  link.download = `${house.name}.room-layout.json`
+  link.href = URL.createObjectURL(new Blob([text], { type }))
+  link.download = name
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000) // revoking at once cancels the download in some browsers
 }

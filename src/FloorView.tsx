@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { addRoom, deleteOpening, deleteRoom, moveRoom, putOpening, referenceOutlines, roomOpenings, rotateRoom, setWallThickness, updateRoom, type Floor, type House } from './core/house'
+import { floorPlanSvg } from './core/planSvg'
 import { count } from './format'
 import { FloorPlan } from './FloorPlan'
+import { download } from './HouseView'
 import { AddForm } from './NameForms'
 import { RoomView } from './RoomView'
 
@@ -55,6 +57,12 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
           onWallThickness={(id, wall, thickness) => onChange(setWallThickness(house, id, wall, thickness))}
         />
       )}
+      {floor.rooms.length > 0 && (
+        <div className="export">
+          <button onClick={() => download(`${house.name} ${floor.name}.svg`, floorPlanSvg(floor), 'image/svg+xml')}>Export SVG</button>
+          <button onClick={() => printPdf(`${house.name} ${floor.name}`, floorPlanSvg(floor))}>Export PDF</button>
+        </div>
+      )}
       <ul className="list">
         {floor.rooms.map(r => (
           <li key={r.id} className="floor">
@@ -68,4 +76,20 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
       <AddForm placeholder="Room name" button="Add Room" onAdd={name => onChange(addRoom(house, floor.id, name))} />
     </main>
   )
+}
+
+/**
+ * PDF through the browser's own print dialog ("Save as PDF" on Android and desktop, Share › Save to Files on iOS):
+ * the exported SVG alone on the page, fitted to it, and the page title as the file name. No PDF library needed.
+ */
+function printPdf(name: string, svg: string) {
+  const page = document.createElement('div')
+  page.className = 'print-page'
+  const [, w, h] = /width="([\d.]+)in" height="([\d.]+)in"/.exec(svg)!.map(Number)
+  page.innerHTML = `<style>@page { size: ${w > h ? 'landscape' : 'portrait'}; margin: 1cm }</style>` + svg.replace(/^<\?xml[^>]*>/, '')
+  const title = document.title
+  document.title = name
+  document.body.append(page)
+  addEventListener('afterprint', () => { page.remove(); document.title = title }, { once: true })
+  print()
 }

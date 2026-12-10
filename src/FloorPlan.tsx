@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { floorOpenings, floorWalls, planOutline, type Floor, type Room } from './core/house'
+import { floorWalls, planOutline, type Floor, type Room } from './core/house'
+import { floorPlanBody } from './core/planSvg'
 import { parseMeasurement } from './core/measurement'
 import type { Outline } from './core/room'
 
@@ -101,45 +102,15 @@ export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness 
     gesture.current = pointers.current.size ? { kind: 'pan' } : null
   }
 
-  const screen = (x: number, y: number) => ({ x: view.tx + x * view.k, y: view.ty - y * view.k })
   const selectedRoom = floor.rooms.find(r => r.id === selected)
   const shown = drag ? { ...floor, rooms: floor.rooms.map(r => (r.id === drag.id ? moved(r, drag.dx, drag.dy) : r)) } : floor
   const walls = floorWalls(shown)
 
   return (
     <>
-      <svg ref={svg} className={reference.length ? 'plan has-reference' : 'plan'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`${floor.name} Floor Plan`}>
-        <g className="reference">
-          {reference.map((shape, i) => {
-            const d = shape.corners.map(c => screen(c.x, c.y)).map(p => `${p.x},${p.y}`).join(' ')
-            return shape.closed ? <polygon key={i} points={d} /> : <polyline key={i} points={d} />
-          })}
-        </g>
-        {walls.map(w => (
-          <polygon key={`${w.room}-${w.wall}`} className={`wall ${w.kind}`} points={w.band.map(p => { const q = screen(p.x, p.y); return `${q.x},${q.y}` }).join(' ')} />
-        ))}
-        {floorOpenings(shown).map(o => {
-          const at = screen(o.at.x, o.at.y)
-          return (
-            <g key={o.id} className={`opening ${o.kind}`}>
-              <polygon points={o.band.map(p => { const q = screen(p.x, p.y); return `${q.x},${q.y}` }).join(' ')} />
-              <text transform={`translate(${at.x} ${at.y}) rotate(${-o.angle})`}>{o.width.toFixed(1)}″</text>
-            </g>
-          )
-        })}
-        {shown.rooms.map(room => {
-          const shape = planOutline(room)
-          const points = shape.corners.map(c => screen(c.x, c.y))
-          const d = points.map(p => `${p.x},${p.y}`).join(' ')
-          const label = { x: points.reduce((s, p) => s + p.x, 0) / points.length, y: points.reduce((s, p) => s + p.y, 0) / points.length }
-          return (
-            <g key={room.id} data-room={room.id} className={room.id === selected ? 'selected' : undefined}>
-              {shape.closed ? <polygon points={d} /> : <polyline points={d} />}
-              <circle cx={points[0].x} cy={points[0].y} r={4} />
-              <text x={label.x} y={label.y}>{room.name}</text>
-            </g>
-          )
-        })}
+      <svg ref={svg} className={reference.length ? 'plan has-reference' : 'plan'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`${floor.name} Floor Plan`} fontFamily="sans-serif" textAnchor="middle" dominantBaseline="central">
+        {/* The same drawing as the SVG export, in plan inches; this transform is the pan and zoom. */}
+        <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`} dangerouslySetInnerHTML={{ __html: floorPlanBody(shown, reference, selected ?? undefined) }} />
       </svg>
       {selectedRoom && (
         <>
