@@ -50,6 +50,10 @@ export function updateRoom(house: House, roomId: string, changes: Partial<Pick<R
   return changeRoom(house, roomId, r => ({ ...r, ...changes }))
 }
 
+export function deleteRoom(house: House, roomId: string): House {
+  return { ...house, floors: house.floors.map(f => ({ ...f, rooms: f.rooms.filter(r => r.id !== roomId) })) }
+}
+
 export function addFloor(house: House, name: string): House {
   return { ...house, floors: [...house.floors, { id: crypto.randomUUID(), name, rooms: [] }] }
 }

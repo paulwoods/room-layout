@@ -1,8 +1,11 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { createContext, useContext, useRef, useState, type FormEvent } from 'react'
 import { planLabels, type Room } from './core/house'
 import { parseAngle, parseMeasurement } from './core/measurement'
 import { CLOSURE_GAP_LIMIT, outline, type Closure, type Wall } from './core/room'
 import { OutlineDrawing } from './OutlineDrawing'
+
+/** Bumped on every undo or redo; keys the uncontrolled inputs so they show the restored Room. */
+export const Rewinds = createContext(0)
 
 interface Props {
   room: Room
@@ -17,6 +20,7 @@ export function RoomView({ room, onRoomChange, back, onBack }: Props) {
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
   const [rowsKey, setRowsKey] = useState(0)
   const nextInput = useRef<HTMLInputElement>(null)
+  const rewinds = useContext(Rewinds)
   const { walls, closure } = room
   const shape = outline(walls, closure)
   const nextLength = parseMeasurement(next)
@@ -56,6 +60,7 @@ export function RoomView({ room, onRoomChange, back, onBack }: Props) {
       <label className="ceiling">
         Ceiling height
         <input
+          key={rewinds}
           inputMode="decimal"
           placeholder="inches"
           aria-label="Ceiling height in inches"
@@ -73,7 +78,7 @@ export function RoomView({ room, onRoomChange, back, onBack }: Props) {
       </p>
       <ol className="walls">
         {walls.map((wall, i) => (
-          <li key={`${rowsKey}-${i}`}>
+          <li key={`${rowsKey}-${rewinds}-${i}`}>
             <span className="n">{i + 1}</span>
             <input
               className="length"
