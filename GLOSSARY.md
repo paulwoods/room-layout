@@ -36,6 +36,10 @@ _Avoid_: Outer wall, exterior wall
 The point where two consecutive Walls of a Room meet, turning left or right by 90° unless an angle is measured; a reflex Corner (as in an L-shaped Room) turns the opposite way to the others.
 _Avoid_: Vertex, joint
 
+**Closure**:
+How a Room's outline is finished: open while still being measured, closed by a calculated last Wall, or closed with every Wall measured and any Closure Gap spread across them.
+_Avoid_: Completion, finish
+
 **Closure Gap**:
 The distance between where a Room's last Wall ends and where its first Wall began, caused by small errors in the Measurements.
 _Avoid_: Error, drift, mismatch

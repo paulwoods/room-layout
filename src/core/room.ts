@@ -2,10 +2,15 @@
 
 export type Turn = 'left' | 'right'
 
-/** A Wall and the 90° Corner at its end. A null length is the blank last Wall, which is calculated. */
+/** How a Room's outline is finished: still being measured, closed by a calculated last Wall, or every Wall measured. */
+export type Closure = 'open' | 'calculated' | 'measured'
+
+/** A Wall and the Corner at its end, which turns left or right. */
 export interface Wall {
-  length: number | null
+  length: number
   turn: Turn
+  /** The Corner's measured angle between this Wall and the next, in degrees; 90 when not measured. */
+  angle?: number
 }
 
 export interface Point { x: number; y: number }
@@ -15,25 +20,43 @@ export interface Outline {
   corners: Point[]
   walls: { length: number; calculated: boolean }[]
   closed: boolean
+  /** How far a measured Room's walk ends from its start, before the correction closes it. */
+  closureGap?: number
 }
 
-export function outline(walls: Wall[]): Outline {
-  const corners: Point[] = [{ x: 0, y: 0 }]
-  const result: Outline['walls'] = []
-  let dx = 1, dy = 0
-  let closed = false
+export function outline(walls: Wall[], closure: Closure): Outline {
+  // Walk the Walls unrounded; round only what is returned.
+  const walk: Point[] = [{ x: 0, y: 0 }]
+  let heading = 0 // degrees, anticlockwise from east
   for (const wall of walls) {
-    const here = corners[corners.length - 1]
-    if (wall.length === null) {
-      result.push({ length: round(Math.hypot(here.x, here.y)), calculated: true })
-      closed = true
-      break
-    }
-    corners.push({ x: round(here.x + dx * wall.length), y: round(here.y + dy * wall.length) })
-    result.push({ length: wall.length, calculated: false })
-    ;[dx, dy] = wall.turn === 'left' ? [-dy, dx] : [dy, -dx]
+    const here = walk[walk.length - 1]
+    const rad = (heading * Math.PI) / 180
+    walk.push({ x: here.x + Math.cos(rad) * wall.length, y: here.y + Math.sin(rad) * wall.length })
+    // A Corner of angle A between two Walls changes the heading by 180 - A.
+    const turn = 180 - (wall.angle ?? 90)
+    heading += wall.turn === 'left' ? turn : -turn
   }
-  return { corners, walls: result, closed }
+  const entered = walls.map(w => ({ length: w.length, calculated: false }))
+  const end = walk[walk.length - 1]
+
+  if (closure === 'calculated') {
+    return { corners: walk.map(roundPoint), walls: [...entered, { length: round(Math.hypot(end.x, end.y)), calculated: true }], closed: true }
+  }
+  if (closure === 'measured') {
+    // Compass rule: shift each Corner back by the share of the gap matching the length walked so far.
+    const total = walls.reduce((sum, w) => sum + w.length, 0)
+    let walked = 0
+    const corners = walk.slice(0, -1).map((p, i) => {
+      if (i > 0) walked += walls[i - 1].length
+      return roundPoint({ x: p.x - (end.x * walked) / total, y: p.y - (end.y * walked) / total })
+    })
+    return { corners, walls: entered, closed: true, closureGap: round(Math.hypot(end.x, end.y)) }
+  }
+  return { corners: walk.map(roundPoint), walls: entered, closed: false }
 }
 
-const round = (n: number) => Math.round(n * 10) / 10
+const round = (n: number) => Math.round(n * 10) / 10 || 0 // `|| 0` turns -0 from trig noise into 0
+const roundPoint = (p: Point): Point => ({ x: round(p.x), y: round(p.y) })
+
+/** A Closure Gap above this many inches is worth re-measuring. Tune on real Rooms. */
+export const CLOSURE_GAP_LIMIT = 1

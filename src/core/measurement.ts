@@ -9,3 +9,9 @@ export function parseMeasurement(text: string): number | null {
   const tenths = Number(whole) * 10 + Number(tenth) + (Number(hundredth) >= 5 ? 1 : 0)
   return tenths > 0 ? tenths / 10 : null
 }
+
+/** Parse a typed Corner angle in degrees, to the nearest tenth; a Corner is strictly between 0° and 180°. */
+export function parseAngle(text: string): number | null {
+  const degrees = parseMeasurement(text)
+  return degrees !== null && degrees < 180 ? degrees : null
+}

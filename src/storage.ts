@@ -1,5 +1,5 @@
 // Browser-only persistence (ADR-0001): one IndexedDB store of whole Houses.
-import type { House } from './core/house'
+import type { House, Room } from './core/house'
 
 const db = new Promise<IDBDatabase>((resolve, reject) => {
   const open = indexedDB.open('room-layout', 1)
@@ -18,12 +18,19 @@ async function run<T>(mode: IDBTransactionMode, op: (store: IDBObjectStore) => I
   })
 }
 
-// ponytail: Houses saved before Rooms existed have Floors without a rooms list; fill it in on load.
-// Replace with a versioned migration if the stored shape changes again.
+// ponytail: older saved shapes are upgraded on load. Floors before Rooms had no rooms list;
+// Rooms before closure marked a calculated last Wall with a null length.
+// Replace with a versioned migration if this list keeps growing.
 export const loadHouses = async () =>
   (await run<House[]>('readonly', s => s.getAll())).map(h => ({
     ...h,
-    floors: h.floors.map(f => ({ ...f, rooms: f.rooms ?? [] })),
+    floors: h.floors.map(f => ({ ...f, rooms: (f.rooms ?? []).map(upgradeRoom) })),
   }))
+
+function upgradeRoom(room: Room): Room {
+  if (room.closure) return room
+  const calculated = room.walls.at(-1)?.length === null
+  return { ...room, walls: calculated ? room.walls.slice(0, -1) : room.walls, closure: calculated ? 'calculated' : 'open' }
+}
 export const saveHouse = (house: House) => run('readwrite', s => s.put(house))
 export const deleteHouse = (id: string) => run('readwrite', s => s.delete(id))

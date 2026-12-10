@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addRoom, setWalls, type Floor, type House } from './core/house'
+import { addRoom, updateRoom, type Floor, type House } from './core/house'
 import { count } from './format'
 import { AddForm } from './NameForms'
 import { RoomView } from './RoomView'
@@ -16,7 +16,7 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
 
   const room = floor.rooms.find(r => r.id === roomId)
   if (room) {
-    return <RoomView room={room} onWallsChange={walls => onChange(setWalls(house, room.id, walls))} back={floor.name} onBack={() => setRoomId(null)} />
+    return <RoomView room={room} onRoomChange={changes => onChange(updateRoom(house, room.id, changes))} back={floor.name} onBack={() => setRoomId(null)} />
   }
 
   return (

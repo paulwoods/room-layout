@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, renameFloor, setWalls } from './house'
+import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, renameFloor, updateRoom } from './house'
 
 test('a new House starts with one Floor', () => {
   const house = createHouse('12 Elm St')
@@ -7,21 +7,22 @@ test('a new House starts with one Floor', () => {
   expect(house.floors.map(f => f.name)).toEqual(['Ground'])
 })
 
-test('a named Room added to a Floor starts with no Walls', () => {
+test('a named Room added to a Floor starts open, with no Walls', () => {
   const house = createHouse('12 Elm St')
   const floor = house.floors[0]
   const updated = addRoom(house, floor.id, 'Kitchen')
-  expect(updated.floors[0].rooms.map(r => [r.name, r.walls])).toEqual([['Kitchen', []]])
+  expect(updated.floors[0].rooms.map(r => [r.name, r.walls, r.closure])).toEqual([['Kitchen', [], 'open']])
   expect(house.floors[0].rooms).toEqual([])
 })
 
-test("setting a Room's Walls changes only that Room", () => {
+test("updating a Room's Walls and closure changes only that Room", () => {
   let house = createHouse('12 Elm St')
   const floorId = house.floors[0].id
   house = addRoom(addRoom(house, floorId, 'Kitchen'), floorId, 'Hall')
   const [kitchen, hall] = house.floors[0].rooms
-  const updated = setWalls(house, kitchen.id, [{ length: 120, turn: 'left' }])
-  expect(updated.floors[0].rooms).toEqual([{ ...kitchen, walls: [{ length: 120, turn: 'left' }] }, hall])
+  const walls = [{ length: 120, turn: 'left' as const }, { length: 60, turn: 'left' as const }]
+  const updated = updateRoom(house, kitchen.id, { walls, closure: 'calculated' })
+  expect(updated.floors[0].rooms).toEqual([{ ...kitchen, walls, closure: 'calculated' }, hall])
 })
 
 test('Floors can be added and renamed', () => {

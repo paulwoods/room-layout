@@ -1,10 +1,11 @@
 // The Floor Plan core: pure domain logic, no React or browser APIs.
-import type { Wall } from './room'
+import type { Closure, Wall } from './room'
 
 export interface Room {
   id: string
   name: string
   walls: Wall[]
+  closure: Closure
 }
 
 export interface Floor {
@@ -28,17 +29,17 @@ export function createHouse(name: string): House {
 }
 
 export function addRoom(house: House, floorId: string, name: string): House {
-  const room: Room = { id: crypto.randomUUID(), name, walls: [] }
+  const room: Room = { id: crypto.randomUUID(), name, walls: [], closure: 'open' }
   return {
     ...house,
     floors: house.floors.map(f => (f.id === floorId ? { ...f, rooms: [...f.rooms, room] } : f)),
   }
 }
 
-export function setWalls(house: House, roomId: string, walls: Wall[]): House {
+export function updateRoom(house: House, roomId: string, changes: Pick<Room, 'walls' | 'closure'>): House {
   return {
     ...house,
-    floors: house.floors.map(f => ({ ...f, rooms: f.rooms.map(r => (r.id === roomId ? { ...r, walls } : r)) })),
+    floors: house.floors.map(f => ({ ...f, rooms: f.rooms.map(r => (r.id === roomId ? { ...r, ...changes } : r)) })),
   }
 }
 
