@@ -31,8 +31,7 @@ test('a Door added from the kitchen side of a Shared Wall is recorded once and s
 test('the same Door edited from the hall side stays one Door, and the kitchen side sees the change', () => {
   let { house, kitchen, hall } = kitchenAndHall()
   house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 10, width: 30 })
-  const { overflows: _, ...fromHall } = roomOpenings(house.floors[0], hall)[0]
-  house = putOpening(house, { ...fromHall, width: 25 })
+  house = putOpening(house, { ...roomOpenings(house.floors[0], hall)[0], width: 25 })
   expect(floorOpenings(house.floors[0])).toHaveLength(1)
   // Narrowed from the Hall's side, so its Kitchen-side start moves from 10" up to 15" up.
   expect(roomOpenings(house.floors[0], kitchen)).toEqual([{ id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 15, width: 25, overflows: false }])

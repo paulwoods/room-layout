@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { planOutline, type Floor, type Room } from './core/house'
-import { floorWalls, type PlanWall } from './core/walls'
+import { wallThicknesses } from './core/walls'
 import { floorPlanBody } from './core/planSvg'
 import { parseMeasurement } from './core/measurement'
 import { bounds, type Outline, type Point } from './core/room'
@@ -11,7 +11,7 @@ interface Props {
   reference: Outline[]
   onMove: (roomId: string, x: number, y: number) => void
   onRotate: (roomId: string) => void
-  onWallThickness: (roomId: string, wall: number, thickness: number, kind: PlanWall['kind']) => void
+  onWallThickness: (roomId: string, wall: number, thickness: number) => void
 }
 
 /** Screen pixels from plan inches: screen = t + plan * k, with plan y flipped (plan y points up). */
@@ -104,7 +104,6 @@ export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness 
 
   const selectedRoom = floor.rooms.find(r => r.id === selected)
   const shown = drag ? { ...floor, rooms: floor.rooms.map(r => (r.id === drag.id ? moved(r, drag.dx, drag.dy) : r)) } : floor
-  const walls = floorWalls(shown)
 
   return (
     <>
@@ -116,19 +115,19 @@ export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness 
         <>
           <button className="rotate" onClick={() => onRotate(selectedRoom.id)}>⟲ Rotate {selectedRoom.name} 90°</button>
           <ol className="walls">
-            {walls.filter(w => w.room === selectedRoom.id).map((w, i) => (
-              <li key={`${selectedRoom.id}-${i}-${w.wall}-${w.kind}-${w.thickness}`}>
-                <span className="n">{w.wall + 1}</span>
-                <span className="kind">{w.kind === 'shared' ? 'Shared Wall' : 'External Wall'}</span>
+            {wallThicknesses(shown, selectedRoom.id).map(row => (
+              <li key={`${selectedRoom.id}-${row.wall}`}>
+                <span className="n">{row.wall + 1}</span>
+                <span className="kind">{row.kinds.map(k => (k === 'shared' ? 'Shared Wall' : 'External Wall')).join(' · ')}</span>
                 <input
                   className="thickness"
                   inputMode="decimal"
-                  aria-label={`Wall ${w.wall + 1} ${w.kind === 'shared' ? 'Shared' : 'External'} Wall thickness in inches`}
-                  defaultValue={w.thickness}
+                  aria-label={`Wall ${row.wall + 1} thickness in inches`}
+                  defaultValue={row.thickness}
                   onBlur={e => {
                     const thickness = parseMeasurement(e.target.value)
                     e.target.setAttribute('aria-invalid', String(thickness === null))
-                    if (thickness !== null && thickness !== w.thickness) onWallThickness(selectedRoom.id, w.wall, thickness, w.kind)
+                    if (thickness !== null && thickness !== row.thickness) onWallThickness(selectedRoom.id, row.wall, thickness)
                   }}
                 />
               </li>

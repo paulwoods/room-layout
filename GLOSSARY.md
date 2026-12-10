@@ -45,7 +45,7 @@ The point where two consecutive Walls of a Room meet, turning left or right by 9
 _Avoid_: Vertex, joint
 
 **Closure**:
-How a Room's outline is finished: open while still being measured, closed by a calculated last Wall, or closed with every Wall measured and any Closure Gap spread across them.
+How a Room's outline is finished: open while still being measured, closed by a calculated last Wall (only where the walk doesn't already return to the first Corner), or closed with every Wall measured and any Closure Gap spread across them.
 _Avoid_: Completion, finish
 
 **Closure Gap**:

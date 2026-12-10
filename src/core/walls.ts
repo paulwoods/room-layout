@@ -1,6 +1,6 @@
 // Walls: a Room's Wall list with its index-keyed data, and the physical walls a Floor Plan draws.
 import { changeFloor, changeRoom, floorOf, planOutline, type Floor, type Placement, type Room, type House } from './house'
-import { dot, plus, round, roundPoint, type Point, type Wall } from './room'
+import { closings, dot, plus, round, roundPoint, type Point, type Wall, wallCount } from './room'
 
 export const SHARED_WALL = 4.5
 export const EXTERNAL_WALL = 6.5
@@ -139,16 +139,37 @@ export function floorWalls(floor: Floor): PlanWall[] {
   })
 }
 
-/** Override one Wall's thickness. A Shared Wall is the gap between two Rooms, so this Room moves to make it that thick. */
-// ponytail: one override per Wall, so on a partly Shared Wall it also thickens the External stretch. Key overrides by stretch if that bites.
-export function setWallThickness(house: House, roomId: string, wall: number, thickness: number, kind?: PlanWall['kind']): House {
+/** Override one Wall's thickness. A Shared Wall is the gap between two Rooms, so any Wall with a Shared stretch — even partly External — moves this Room to make it that thick. */
+export function setWallThickness(house: House, roomId: string, wall: number, thickness: number): House {
   const floor = floorOf(house, roomId)
-  const current = floorWalls(floor).find(w => w.room === roomId && w.wall === wall && (!kind || w.kind === kind))
+  const current = floorWalls(floor).find(w => w.room === roomId && w.wall === wall && w.kind === 'shared')
   house = changeRoom(house, roomId, r => ({ ...r, wallThickness: { ...r.wallThickness, [wall]: thickness } }))
-  if (current?.kind !== 'shared') return house
+  if (!current) return house
   const room = floor.rooms.find(r => r.id === roomId)!
   const at = plus(room.placement, faces(room)[wall].n, current.thickness - thickness)
   return changeRoom(house, roomId, r => ({ ...r, placement: { ...r.placement, x: round(at.x), y: round(at.y) } }))
+}
+
+/** One row of a Floor Plan's thickness panel: one per Wall, however its stretches are drawn. */
+export interface WallRow {
+  wall: number
+  kinds: PlanWall['kind'][]
+  thickness: number
+}
+
+/** A Room's Walls as the thickness panel shows them: one per Wall, with the kinds its stretches are drawn as, and its thickness — the override, or a Shared stretch's measured gap, or the External default. */
+export function wallThicknesses(floor: Floor, roomId: string): WallRow[] {
+  const rows = new Map<number, { kinds: Set<PlanWall['kind']>; shared?: number }>()
+  for (const w of floorWalls(floor)) {
+    if (w.room !== roomId) continue
+    const row = rows.get(w.wall) ?? rows.set(w.wall, { kinds: new Set() }).get(w.wall)!
+    row.kinds.add(w.kind)
+    if (w.kind === 'shared') row.shared = w.thickness
+  }
+  const room = floor.rooms.find(r => r.id === roomId)!
+  return [...rows]
+    .map(([wall, { kinds, shared }]): WallRow => ({ wall, kinds: [...kinds], thickness: room.wallThickness?.[wall] ?? shared ?? EXTERNAL_WALL }))
+    .sort((a, b) => a.wall - b.wall)
 }
 
 /** Replace Wall `i` of a Room in place. One edit cannot move Wall indices, so its Openings and thickness override stay where they were. */
@@ -164,13 +185,19 @@ export function insertWall(house: House, roomId: string, at: number, wall: Wall)
   return renumberWalls(house, roomId, i => (i < at ? i : i + 1), r => ({ ...r, walls: [...r.walls.slice(0, at), wall, ...r.walls.slice(at)] }))
 }
 
-/** Delete Wall `i` with its Openings and thickness override; later Walls' ones move down. Too few Walls left to close reopens the Room. */
+/** Delete Wall `i` with its Openings and thickness override; later Walls' ones move down. When the remaining Walls can no longer support the Closure, the Room reopens — the same rule the Close buttons use. */
 export function deleteWall(house: House, roomId: string, i: number): House {
-  return renumberWalls(house, roomId, j => (j < i ? j : j === i ? null : j - 1), r => {
+  house = renumberWalls(house, roomId, j => (j < i ? j : j === i ? null : j - 1), r => {
     const walls = r.walls.filter((_, j) => j !== i)
-    const stillCloses = (r.closure === 'calculated' && walls.length >= 2) || (r.closure === 'measured' && walls.length >= 3)
+    const stillCloses = r.closure !== 'open' && closings(walls).includes(r.closure)
     return { ...r, walls, closure: stillCloses ? r.closure : 'open' }
   })
+  const floor = floorOf(house, roomId)
+  const room = floor.rooms.find(r => r.id === roomId)!
+  if (room.closure !== 'open') return house
+  // Reopened: the calculated Wall is gone, and an Opening on it has no Wall left.
+  const count = wallCount(room.walls, room.closure)
+  return changeFloor(house, floor.id, f => (f.openings ? { ...f, openings: f.openings.filter(o => o.room !== roomId || o.wall < count) } : f))
 }
 
 /** Change a Room's Walls, moving its Openings and thickness overrides to their Walls' new indices (null deletes them). */

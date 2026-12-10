@@ -8,8 +8,8 @@ import { dot, outline, plus, round, roundPoint, type Point } from './room'
 /** An Opening as seen from one Room, flagged when it runs past the end of its Wall. */
 export type RoomOpening = Opening & { overflows: boolean }
 
-/** Add an Opening, or replace the one with the same id. Its Room and Wall become its anchor, so an edit from either side of a Shared Wall keeps one Opening. */
-export function putOpening(house: House, opening: Opening): House {
+/** Add an Opening, or replace the one with the same id. Its Room and Wall become its anchor, so an edit from either side of a Shared Wall keeps one Opening. A Room-shaped row may carry the derived `overflows` flag; it is ignored here. */
+export function putOpening(house: House, { overflows: _overflows, ...opening }: Opening & { overflows?: boolean }): House {
   return changeFloor(house, floorOf(house, opening.room).id, f => {
     const others = (f.openings ?? []).filter(o => o.id !== opening.id)
     return { ...f, openings: [...others, opening] }

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { addRoom, createHouse, type House } from './house'
-import { deleteWall, floorWalls, insertWall, moveRoom, setWall, setWallThickness, SHARED_WALL_MAX } from './walls'
+import { deleteWall, floorWalls, insertWall, moveRoom, setWall, setWallThickness, SHARED_WALL_MAX, wallThicknesses } from './walls'
 import { putOpening } from './openings'
 import { setRoom } from './testing'
 
@@ -68,7 +68,7 @@ test('overriding one External Wall thickens just that wall', () => {
 
 test('overriding a Shared Wall moves the Room so the wall is that thick, and later drops snap to it', () => {
   let { house, kitchen, hall } = kitchenAndHall()
-  house = setWallThickness(moveRoom(house, hall, 125, 10), hall, 3, 8, 'shared')
+  house = setWallThickness(moveRoom(house, hall, 125, 10), hall, 3, 8)
   expect(room(house, hall).placement).toEqual({ x: 128, y: 10, rotation: 0 })
   expect(walls(house, kitchen).find(w => w.kind === 'shared')!.thickness).toBe(8)
   expect(room(moveRoom(house, hall, 130, 20), hall).placement).toEqual({ x: 128, y: 20, rotation: 0 })
@@ -136,4 +136,36 @@ test("deleting a Wall deletes its Openings and override, and moves the later Wal
   expect(house.floors[0].openings!.map(o => [o.id, o.wall])).toEqual([['b', 2], ['c', 1]])
   // Too few Walls left to close: the Room reopens.
   expect(room(deleteWall(house, kitchen, 0), kitchen).closure).toBe('open')
+})
+
+test('overriding a partly Shared Wall moves the Room, and the panel shows one row per Wall', () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  house = moveRoom(house, hall, 0, -63)
+  expect(wallThicknesses(house.floors[0], kitchen)).toEqual([
+    { wall: 0, kinds: ['shared', 'external'], thickness: 4.5 },
+    { wall: 1, kinds: ['external'], thickness: 6.5 },
+    { wall: 2, kinds: ['external'], thickness: 6.5 },
+    { wall: 3, kinds: ['external'], thickness: 6.5 },
+  ])
+  house = setWallThickness(house, kitchen, 0, 10)
+  // The Shared stretch sets the geometry: the Kitchen moves north, 10" off the Hall's Wall.
+  expect(room(house, kitchen).placement).toEqual({ x: 0, y: 5.5, rotation: 0 })
+  expect(room(house, kitchen).wallThickness).toEqual({ 0: 10 })
+})
+
+test('a calculated Room whose remaining walk returns to the first Corner reopens, and an Opening on the calculated Wall goes with it', () => {
+  let { house, kitchen } = kitchenAndHall()
+  // East, back west to the origin, then east again: the second Wall's walk is already home.
+  house = setRoom(house, kitchen, {
+    walls: [
+      { length: 120, turn: 'left', angle: 0 },
+      { length: 120, turn: 'left', angle: 0 },
+      { length: 120, turn: 'left' },
+    ],
+    closure: 'calculated',
+  })
+  house = putOpening(house, { id: 'a', kind: 'window', room: kitchen, wall: 3, offset: 5, width: 20 })
+  house = deleteWall(house, kitchen, 2)
+  expect(room(house, kitchen)).toMatchObject({ walls: [{ length: 120 }, { length: 120 }], closure: 'open' })
+  expect(house.floors[0].openings).toEqual([])
 })

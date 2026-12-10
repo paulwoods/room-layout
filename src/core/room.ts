@@ -67,6 +67,15 @@ export const dot = (p: Point, q: Point) => p.x * q.x + p.y * q.y
 /** How many Walls an Opening or thickness override can name: every Wall of the outline, including a calculated last Wall. */
 export const wallCount = (walls: Wall[], closure: Closure) => outline(walls, closure).walls.length
 
+/** The ways a Room's Walls can close: a calculated last Wall needs at least two Walls and a walk that doesn't already return to the first Corner; measuring every Wall needs three. */
+export function closings(walls: Wall[]): Array<'calculated' | 'measured'> {
+  const out: Array<'calculated' | 'measured'> = []
+  const end = outline(walls, 'open').corners.at(-1)!
+  if (walls.length >= 2 && !(end.x === 0 && end.y === 0)) out.push('calculated')
+  if (walls.length >= 3) out.push('measured')
+  return out
+}
+
 /** A Closure Gap above this many inches is worth re-measuring. Tune on real Rooms. */
 export const CLOSURE_GAP_LIMIT = 1
 

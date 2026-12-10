@@ -3,7 +3,7 @@ import { planLabels } from './core/labels'
 import type { Opening, Room } from './core/house'
 import type { RoomOpening } from './core/openings'
 import { parseAngle, parseMeasurement } from './core/measurement'
-import { CLOSURE_GAP_LIMIT, outline, type Closure, type Wall } from './core/room'
+import { CLOSURE_GAP_LIMIT, closings, outline, type Closure, type Wall } from './core/room'
 import { OutlineDrawing } from './OutlineDrawing'
 
 /** Bumped on every undo or redo; keys the uncontrolled inputs so they show the restored Room. */
@@ -40,8 +40,7 @@ export function RoomView({ room, onRoomChange, onSetWall, onInsertWall, onDelete
   const { walls, closure } = room
   const shape = outline(walls, closure)
   const nextLength = parseMeasurement(next)
-  const end = shape.corners[shape.corners.length - 1]
-  const backAtStart = walls.length > 0 && end.x === 0 && end.y === 0
+  const closable = closings(walls)
 
   const close = (to: Closure) => onRoomChange({ closure: to })
   const replace = (i: number, wall: Wall, field?: string) => onSetWall(i, wall, field && editing(field))
@@ -172,10 +171,10 @@ export function RoomView({ room, onRoomChange, onSetWall, onInsertWall, onDelete
 
       {closure === 'open' ? (
         <div className="close">
-          {walls.length >= 2 && !backAtStart && (
+          {closable.includes('calculated') && (
             <button onClick={() => close('calculated')}>Close Room: calculate last Wall</button>
           )}
-          {walls.length >= 3 && <button onClick={() => close('measured')}>Close Room: every Wall measured</button>}
+          {closable.includes('measured') && <button onClick={() => close('measured')}>Close Room: every Wall measured</button>}
         </div>
       ) : (
         <button className="close" onClick={() => close('open')}>Reopen Room</button>
@@ -215,9 +214,9 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
   }
 
   // A change from this side re-anchors the Opening to this Room's Wall; it is still the one Opening.
-  const edit = ({ overflows: _, ...o }: Opening & { overflows?: boolean }, changes: Partial<Opening>, field?: string) =>
+  const edit = (o: RoomOpening, changes: Partial<Opening>, field?: string) =>
     onOpening({ ...o, ...changes }, field && editing(field))
-  const length = (o: Opening, field: 'offset' | 'width', label: string) => (
+  const length = (o: RoomOpening, field: 'offset' | 'width', label: string) => (
     <input
       inputMode="decimal"
       aria-label={`${KINDS[o.kind]} on Wall ${o.wall + 1}: ${label} in inches`}

@@ -61,7 +61,7 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
           reference={reference}
           onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))}
           onRotate={id => onChange(rotateRoom(house, id))}
-          onWallThickness={(id, wall, thickness, kind) => onChange(setWallThickness(house, id, wall, thickness, kind))}
+          onWallThickness={(id, wall, thickness) => onChange(setWallThickness(house, id, wall, thickness))}
         />
       )}
       <ul className="list">

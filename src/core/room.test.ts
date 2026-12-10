@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { outline, type Wall } from './room'
+import { closings, outline, type Wall } from './room'
 
 const walls = (...lengths: number[]): Wall[] => lengths.map(length => ({ length, turn: 'left' }))
 
@@ -68,4 +68,15 @@ test('a measured Room with a 45° corner cut by two 135° Corners closes on its 
   ], 'measured')
   expect(result.closureGap).toBe(0)
   expect(result.corners).toEqual([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 110, y: 10 }, { x: 110, y: 60 }, { x: 0, y: 60 }])
+})
+
+test('an open walk of two or three Walls can close by a calculated last Wall, or by measuring from three Walls', () => {
+  expect(closings(walls(120, 60))).toEqual(['calculated'])
+  expect(closings(walls(120, 60, 120))).toEqual(['calculated', 'measured'])
+})
+
+test('a walk that already returns to the first Corner cannot close by a calculated last Wall', () => {
+  // Turning square back on this Wall at the first Corner walks east and then west to (0,0): the walk is home.
+  const back = { length: 120, turn: 'left', angle: 0 } as const
+  expect(closings([back, { length: 120, turn: 'left' }])).toEqual([])
 })
