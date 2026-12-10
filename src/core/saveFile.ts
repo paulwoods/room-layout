@@ -1,0 +1,35 @@
+// Save-file: one House per file, for moving a House between devices (ADR-0001).
+import type { Floor, House, Room } from './house'
+import type { Wall } from './room'
+
+const FORMAT = 'room-layout'
+const VERSION = 1
+
+export const toSaveFile = (house: House) => JSON.stringify({ format: FORMAT, version: VERSION, house }, null, 2)
+
+/** Read a save-file back into a House, or throw a clear message: never a half-read House. */
+export function parseSaveFile(text: string): House {
+  let file: any
+  try {
+    file = JSON.parse(text)
+  } catch {
+    throw unreadable('it is not valid JSON')
+  }
+  if (file?.format !== FORMAT) throw unreadable('it was not exported from Room Layout')
+  if (file.version !== VERSION) throw unreadable(`it is version ${file.version}, and this app reads version ${VERSION}`)
+  if (!isHouse(file.house)) throw unreadable('its House is incomplete or damaged')
+  return file.house
+}
+
+const unreadable = (why: string) => new Error(`This file is not a readable Room Layout save-file: ${why}.`)
+
+const isText = (v: unknown): v is string => typeof v === 'string'
+const isLength = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
+const isNamed = (v: any) => isText(v?.id) && isText(v?.name)
+
+const isWall = (w: any): w is Wall =>
+  isLength(w?.length) && (w.turn === 'left' || w.turn === 'right') && (w.angle === undefined || isLength(w.angle))
+const isRoom = (r: any): r is Room =>
+  isNamed(r) && ['open', 'calculated', 'measured'].includes(r.closure) && Array.isArray(r.walls) && r.walls.every(isWall)
+const isFloor = (f: any): f is Floor => isNamed(f) && Array.isArray(f.rooms) && f.rooms.every(isRoom)
+const isHouse = (h: any): h is House => isNamed(h) && Array.isArray(h.floors) && h.floors.length > 0 && h.floors.every(isFloor)

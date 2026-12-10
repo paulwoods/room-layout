@@ -31,3 +31,7 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .walls .corner-spacer { flex: 0 0 calc(4rem + 48px + .5rem); }
 .gap { font-weight: 600; }
 .gap.too-big { color: #c0392b; }
+.wide { display: block; width: 100%; margin-top: 1rem; }
+.file { padding: .75rem; min-height: 48px; text-align: center; border: 1px solid #767676; border-radius: 4px; background: #efefef; cursor: pointer; }
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.file:focus-within { outline: 2px solid #1f3a5f; }
