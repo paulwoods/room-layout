@@ -1,0 +1,38 @@
+import { useState } from 'react'
+import { addRoom, setWalls, type Floor, type House } from './core/house'
+import { count } from './format'
+import { AddForm } from './NameForms'
+import { RoomView } from './RoomView'
+
+interface Props {
+  house: House
+  floor: Floor
+  onChange: (house: House) => void
+  onBack: () => void
+}
+
+export function FloorView({ house, floor, onChange, onBack }: Props) {
+  const [roomId, setRoomId] = useState<string | null>(null)
+
+  const room = floor.rooms.find(r => r.id === roomId)
+  if (room) {
+    return <RoomView room={room} onWallsChange={walls => onChange(setWalls(house, room.id, walls))} back={floor.name} onBack={() => setRoomId(null)} />
+  }
+
+  return (
+    <main>
+      <button className="back" onClick={onBack}>‹ {house.name}</button>
+      <h1>{floor.name}</h1>
+      <ul className="list">
+        {floor.rooms.map(r => (
+          <li key={r.id}>
+            <button className="row" onClick={() => setRoomId(r.id)}>
+              {r.name} <small>({count(r.walls.length, 'Wall')})</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <AddForm placeholder="Room name" button="Add Room" onAdd={name => onChange(addRoom(house, floor.id, name))} />
+    </main>
+  )
+}

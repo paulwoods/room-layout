@@ -41,3 +41,27 @@ export function setWalls(house: House, roomId: string, walls: Wall[]): House {
     floors: house.floors.map(f => ({ ...f, rooms: f.rooms.map(r => (r.id === roomId ? { ...r, walls } : r)) })),
   }
 }
+
+export function addFloor(house: House, name: string): House {
+  return { ...house, floors: [...house.floors, { id: crypto.randomUUID(), name, rooms: [] }] }
+}
+
+export function renameFloor(house: House, floorId: string, name: string): House {
+  return { ...house, floors: house.floors.map(f => (f.id === floorId ? { ...f, name } : f)) }
+}
+
+/** Move a Floor one place earlier (-1) or later (+1) in the House's order. */
+export function moveFloor(house: House, floorId: string, by: -1 | 1): House {
+  const from = house.floors.findIndex(f => f.id === floorId)
+  const to = from + by
+  if (from < 0 || to < 0 || to >= house.floors.length) return house
+  const floors = [...house.floors]
+  ;[floors[from], floors[to]] = [floors[to], floors[from]]
+  return { ...house, floors }
+}
+
+/** Remove a Floor and its Rooms. A House always keeps at least one Floor. */
+export function deleteFloor(house: House, floorId: string): House {
+  if (house.floors.length <= 1) return house
+  return { ...house, floors: house.floors.filter(f => f.id !== floorId) }
+}

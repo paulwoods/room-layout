@@ -7,10 +7,11 @@ import { OutlineDrawing } from './OutlineDrawing'
 interface Props {
   room: Room
   onWallsChange: (walls: Wall[]) => void
+  back: string
   onBack: () => void
 }
 
-export function RoomView({ room, onWallsChange, onBack }: Props) {
+export function RoomView({ room, onWallsChange, back, onBack }: Props) {
   const [next, setNext] = useState('')
   const nextInput = useRef<HTMLInputElement>(null)
   const { walls } = room
@@ -31,7 +32,7 @@ export function RoomView({ room, onWallsChange, onBack }: Props) {
 
   return (
     <main>
-      <button className="back" onClick={onBack}>‹ Rooms</button>
+      <button className="back" onClick={onBack}>‹ {back}</button>
       <h1>{room.name}</h1>
       <OutlineDrawing outline={shape} />
       <p className="hint">Walk the Room with the wall on your right. At each Corner, tap the turn if it bends the other way.</p>

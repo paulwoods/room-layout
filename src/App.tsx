@@ -1,31 +1,37 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { createHouse, type House } from './core/house'
-import { loadHouses, saveHouse } from './storage'
+import { deleteHouse, loadHouses, saveHouse } from './storage'
 import { HouseView } from './HouseView'
+import { AddForm } from './NameForms'
+import { count } from './format'
 
 export function App() {
   const [houses, setHouses] = useState<House[]>([])
   const [houseId, setHouseId] = useState<string | null>(null)
-  const [name, setName] = useState('')
 
   useEffect(() => { loadHouses().then(setHouses) }, [])
 
-  async function update(house: House) {
+  async function updateHouse(house: House) {
     setHouses(hs => hs.map(h => (h.id === house.id ? house : h)))
     await saveHouse(house)
   }
 
-  async function addHouse(event: FormEvent) {
-    event.preventDefault()
-    if (!name.trim()) return
-    const house = createHouse(name.trim())
+  async function addHouse(name: string) {
+    const house = createHouse(name)
     await saveHouse(house)
     setHouses(hs => [...hs, house])
-    setName('')
+  }
+
+  async function removeHouse(id: string) {
+    await deleteHouse(id)
+    setHouses(hs => hs.filter(h => h.id !== id))
+    setHouseId(null)
   }
 
   const house = houses.find(h => h.id === houseId)
-  if (house) return <HouseView house={house} onChange={update} onBack={() => setHouseId(null)} />
+  if (house) {
+    return <HouseView house={house} onChange={updateHouse} onDelete={() => removeHouse(house.id)} onBack={() => setHouseId(null)} />
+  }
 
   return (
     <main>
@@ -34,15 +40,12 @@ export function App() {
         {houses.map(h => (
           <li key={h.id}>
             <button className="row" onClick={() => setHouseId(h.id)}>
-              {h.name} <small>({h.floors.length} {h.floors.length === 1 ? 'Floor' : 'Floors'})</small>
+              {h.name} <small>({count(h.floors.length, 'Floor')})</small>
             </button>
           </li>
         ))}
       </ul>
-      <form onSubmit={addHouse}>
-        <input value={name} onChange={e => setName(e.target.value)} placeholder="House name" aria-label="House name" required />
-        <button>Add House</button>
-      </form>
+      <AddForm placeholder="House name" button="Add House" onAdd={addHouse} />
     </main>
   )
 }

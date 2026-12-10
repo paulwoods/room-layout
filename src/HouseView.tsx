@@ -1,49 +1,63 @@
-import { useState, type FormEvent } from 'react'
-import { addRoom, setWalls, type House } from './core/house'
-import { RoomView } from './RoomView'
+import { useState } from 'react'
+import { addFloor, deleteFloor, moveFloor, renameFloor, type Floor, type House } from './core/house'
+import { count } from './format'
+import { FloorView } from './FloorView'
+import { AddForm, RenameForm } from './NameForms'
 
 interface Props {
   house: House
   onChange: (house: House) => void
+  onDelete: () => void
   onBack: () => void
 }
 
-export function HouseView({ house, onChange, onBack }: Props) {
-  const [roomId, setRoomId] = useState<string | null>(null)
-  const [name, setName] = useState('')
-  // ponytail: one Floor until #4 adds Floor management.
-  const floor = house.floors[0]
+export function HouseView({ house, onChange, onDelete, onBack }: Props) {
+  const [floorId, setFloorId] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(null)
 
-  const room = floor.rooms.find(r => r.id === roomId)
-  if (room) {
-    return <RoomView room={room} onWallsChange={walls => onChange(setWalls(house, room.id, walls))} onBack={() => setRoomId(null)} />
-  }
+  const floor = house.floors.find(f => f.id === floorId)
+  if (floor) return <FloorView house={house} floor={floor} onChange={onChange} onBack={() => setFloorId(null)} />
 
-  function add(event: FormEvent) {
-    event.preventDefault()
-    if (!name.trim()) return
-    onChange(addRoom(house, floor.id, name.trim()))
-    setName('')
+  function confirmDeleteFloor(f: Floor) {
+    const rooms = f.rooms.length ? ` and its ${count(f.rooms.length, 'Room')}` : ''
+    if (confirm(`Delete Floor "${f.name}"${rooms}?`)) onChange(deleteFloor(house, f.id))
   }
 
   return (
     <main>
       <button className="back" onClick={onBack}>‹ Houses</button>
-      <h1>{house.name}</h1>
-      <h2>{floor.name}</h2>
+      {renaming === house.id ? (
+        <RenameForm name={house.name} label="New House name" onRename={name => onChange({ ...house, name })} onDone={() => setRenaming(null)} />
+      ) : (
+        <div className="title">
+          <h1>{house.name}</h1>
+          <button aria-label="Rename House" onClick={() => setRenaming(house.id)}>✎</button>
+        </div>
+      )}
+      <h2>Floors</h2>
       <ul className="list">
-        {floor.rooms.map(r => (
-          <li key={r.id}>
-            <button className="row" onClick={() => setRoomId(r.id)}>
-              {r.name} <small>({r.walls.length} {r.walls.length === 1 ? 'Wall' : 'Walls'})</small>
-            </button>
+        {house.floors.map((f, i) => (
+          <li key={f.id} className="floor">
+            {renaming === f.id ? (
+              <RenameForm name={f.name} label={`New name for ${f.name}`} onRename={name => onChange(renameFloor(house, f.id, name))} onDone={() => setRenaming(null)} />
+            ) : (
+              <>
+                <button className="row" onClick={() => setFloorId(f.id)}>
+                  {f.name} <small>({count(f.rooms.length, 'Room')})</small>
+                </button>
+                <button aria-label={`Move ${f.name} up`} disabled={i === 0} onClick={() => onChange(moveFloor(house, f.id, -1))}>↑</button>
+                <button aria-label={`Move ${f.name} down`} disabled={i === house.floors.length - 1} onClick={() => onChange(moveFloor(house, f.id, 1))}>↓</button>
+                <button aria-label={`Rename ${f.name}`} onClick={() => setRenaming(f.id)}>✎</button>
+                <button aria-label={`Delete ${f.name}`} disabled={house.floors.length === 1} onClick={() => confirmDeleteFloor(f)}>✕</button>
+              </>
+            )}
           </li>
         ))}
       </ul>
-      <form onSubmit={add}>
-        <input value={name} onChange={e => setName(e.target.value)} placeholder="Room name" aria-label="Room name" required />
-        <button>Add Room</button>
-      </form>
+      <AddForm placeholder="Floor name" button="Add Floor" onAdd={name => onChange(addFloor(house, name))} />
+      <button className="danger" onClick={() => confirm(`Delete House "${house.name}" and everything in it?`) && onDelete()}>
+        Delete House
+      </button>
     </main>
   )
 }

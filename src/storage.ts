@@ -9,11 +9,12 @@ const db = new Promise<IDBDatabase>((resolve, reject) => {
 })
 
 async function run<T>(mode: IDBTransactionMode, op: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const store = (await db).transaction('houses', mode).objectStore('houses')
+  const tx = (await db).transaction('houses', mode)
+  const request = op(tx.objectStore('houses'))
+  // Resolve on commit, not on request success, so a write is durable before callers move on.
   return new Promise((resolve, reject) => {
-    const request = op(store)
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
+    tx.oncomplete = () => resolve(request.result)
+    tx.onerror = tx.onabort = () => reject(tx.error ?? request.error)
   })
 }
 
@@ -25,3 +26,4 @@ export const loadHouses = async () =>
     floors: h.floors.map(f => ({ ...f, rooms: f.rooms ?? [] })),
   }))
 export const saveHouse = (house: House) => run('readwrite', s => s.put(house))
+export const deleteHouse = (id: string) => run('readwrite', s => s.delete(id))

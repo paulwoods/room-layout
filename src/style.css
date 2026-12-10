@@ -17,3 +17,10 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .outline polygon, .outline polyline { fill: #e8eef6; stroke: #1f3a5f; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .outline polyline { fill: none; }
 .outline circle { fill: #c0392b; }
+.title { display: flex; align-items: center; gap: .5rem; }
+.title h1 { flex: 1; }
+.floor { display: flex; gap: .25rem; margin-bottom: .5rem; }
+.floor .row { flex: 1; margin: 0; min-width: 0; }
+.floor > button:not(.row) { min-width: 44px; padding: .5rem; }
+.floor form { flex: 1; margin: 0; }
+.danger { width: 100%; margin-top: 2rem; color: #c0392b; }
