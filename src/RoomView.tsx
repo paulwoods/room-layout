@@ -1,12 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
-import type { Room } from './core/house'
+import { planLabels, type Room } from './core/house'
 import { parseAngle, parseMeasurement } from './core/measurement'
 import { CLOSURE_GAP_LIMIT, outline, type Closure, type Wall } from './core/room'
 import { OutlineDrawing } from './OutlineDrawing'
 
 interface Props {
   room: Room
-  onRoomChange: (changes: Pick<Room, 'walls' | 'closure'>) => void
+  onRoomChange: (changes: Partial<Pick<Room, 'walls' | 'closure' | 'ceilingHeight'>>) => void
   back: string
   onBack: () => void
 }
@@ -52,7 +52,22 @@ export function RoomView({ room, onRoomChange, back, onBack }: Props) {
     <main>
       <button className="back" onClick={onBack}>‹ {back}</button>
       <h1>{room.name}</h1>
-      <OutlineDrawing outline={shape} />
+      <OutlineDrawing outline={shape} labels={planLabels(room)} />
+      <label className="ceiling">
+        Ceiling height
+        <input
+          inputMode="decimal"
+          placeholder="inches"
+          aria-label="Ceiling height in inches"
+          defaultValue={room.ceilingHeight ?? ''}
+          onChange={e => {
+            const text = e.target.value.trim()
+            const ceilingHeight = text === '' ? undefined : parseMeasurement(text)
+            e.target.setAttribute('aria-invalid', String(ceilingHeight === null))
+            if (ceilingHeight !== null) onRoomChange({ ceilingHeight })
+          }}
+        />
+      </label>
       <p className="hint">
         Walk the Room with the wall on your right. At each Corner, tap the arrow if it bends the other way, and type its angle if it isn't 90°.
       </p>

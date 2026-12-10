@@ -31,3 +31,6 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .walls .corner-spacer { flex: 0 0 calc(4rem + 48px + .5rem); }
 .gap { font-weight: 600; }
 .gap.too-big { color: #c0392b; }
+.outline text { fill: #1f3a5f; stroke: #fff; paint-order: stroke; text-anchor: middle; dominant-baseline: middle; }
+.outline .room-label { font-weight: 600; }
+.ceiling { display: flex; align-items: center; gap: .5rem; }
