@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addRoom, moveRoom, rotateRoom, updateRoom, type Floor, type House } from './core/house'
+import { addRoom, deleteRoom, moveRoom, rotateRoom, updateRoom, type Floor, type House } from './core/house'
 import { count } from './format'
 import { FloorPlan } from './FloorPlan'
 import { AddForm } from './NameForms'
@@ -33,10 +33,11 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
       )}
       <ul className="list">
         {floor.rooms.map(r => (
-          <li key={r.id}>
+          <li key={r.id} className="floor">
             <button className="row" onClick={() => setRoomId(r.id)}>
               {r.name} <small>({count(r.walls.length, 'Wall')})</small>
             </button>
+            <button aria-label={`Delete ${r.name}`} onClick={() => onChange(deleteRoom(house, r.id))}>✕</button>
           </li>
         ))}
       </ul>
