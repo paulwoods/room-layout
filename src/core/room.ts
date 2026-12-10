@@ -55,7 +55,7 @@ export function outline(walls: Wall[], closure: Closure): Outline {
   return { corners: walk.map(roundPoint), walls: entered, closed: false }
 }
 
-const round = (n: number) => Math.round(n * 10) / 10 || 0 // `|| 0` turns -0 from trig noise into 0
+export const round = (n: number) => Math.round(n * 10) / 10 || 0 // `|| 0` turns -0 from trig noise into 0
 const roundPoint = (p: Point): Point => ({ x: round(p.x), y: round(p.y) })
 
 /** A Closure Gap above this many inches is worth re-measuring. Tune on real Rooms. */

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { addRoom, updateRoom, type Floor, type House } from './core/house'
+import { addRoom, moveRoom, rotateRoom, updateRoom, type Floor, type House } from './core/house'
 import { count } from './format'
+import { FloorPlan } from './FloorPlan'
 import { AddForm } from './NameForms'
 import { RoomView } from './RoomView'
 
@@ -23,6 +24,13 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
     <main>
       <button className="back" onClick={onBack}>‹ {house.name}</button>
       <h1>{floor.name}</h1>
+      {floor.rooms.length > 0 && (
+        <FloorPlan
+          floor={floor}
+          onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))}
+          onRotate={id => onChange(rotateRoom(house, id))}
+        />
+      )}
       <ul className="list">
         {floor.rooms.map(r => (
           <li key={r.id}>

@@ -31,3 +31,10 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .walls .corner-spacer { flex: 0 0 calc(4rem + 48px + .5rem); }
 .gap { font-weight: 600; }
 .gap.too-big { color: #c0392b; }
+.plan { display: block; width: 100%; height: 55vh; touch-action: none; border: 1px solid #ccd; background: #fafbfd; user-select: none; }
+.plan polygon, .plan polyline { fill: #e8eef6; fill-opacity: .85; stroke: #1f3a5f; stroke-width: 2; cursor: move; }
+.plan polyline { fill: none; }
+.plan .selected polygon, .plan .selected polyline { stroke: #c0392b; stroke-width: 3; }
+.plan circle { fill: #c0392b; }
+.plan text { font-size: 14px; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.rotate { width: 100%; margin-top: .5rem; }

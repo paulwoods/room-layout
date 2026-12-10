@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, renameFloor, updateRoom } from './house'
+import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, moveRoom, planOutline, renameFloor, rotateRoom, updateRoom } from './house'
 
 test('a new House starts with one Floor', () => {
   const house = createHouse('12 Elm St')
@@ -53,4 +53,43 @@ test('deleting a Floor removes it and its Rooms, but a House keeps its last Floo
   house = deleteFloor(house, first.id)
   expect(house.floors).toEqual([ground])
   expect(deleteFloor(house, ground.id).floors).toEqual([ground])
+})
+
+const rectangle = [120, 60, 120].map(length => ({ length, turn: 'left' as const }))
+
+function houseWithKitchen() {
+  let house = createHouse('12 Elm St')
+  house = addRoom(house, house.floors[0].id, 'Kitchen')
+  return updateRoom(house, house.floors[0].rooms[0].id, { walls: rectangle, closure: 'calculated' })
+}
+
+test('a new Room is placed at the origin, unrotated', () => {
+  const kitchen = houseWithKitchen().floors[0].rooms[0]
+  expect(kitchen.placement).toEqual({ x: 0, y: 0, rotation: 0 })
+  expect(planOutline(kitchen).corners).toEqual([{ x: 0, y: 0 }, { x: 120, y: 0 }, { x: 120, y: 60 }, { x: 0, y: 60 }])
+})
+
+test('a dragged Room keeps its position, to the nearest tenth of an inch, and is drawn there', () => {
+  let house = houseWithKitchen()
+  house = moveRoom(house, house.floors[0].rooms[0].id, 30.04, -12.36)
+  const kitchen = house.floors[0].rooms[0]
+  expect(kitchen.placement).toEqual({ x: 30, y: -12.4, rotation: 0 })
+  expect(planOutline(kitchen).corners).toEqual([{ x: 30, y: -12.4 }, { x: 150, y: -12.4 }, { x: 150, y: 47.6 }, { x: 30, y: 47.6 }])
+})
+
+test('rotating a Room turns it 90° anticlockwise about its first Corner, back to unrotated after four turns', () => {
+  let house = houseWithKitchen()
+  const id = house.floors[0].rooms[0].id
+  house = moveRoom(house, id, 10, 20)
+  const kitchen = () => house.floors[0].rooms[0]
+  house = rotateRoom(house, id)
+  expect(kitchen().placement).toEqual({ x: 10, y: 20, rotation: 90 })
+  expect(planOutline(kitchen()).corners).toEqual([{ x: 10, y: 20 }, { x: 10, y: 140 }, { x: -50, y: 140 }, { x: -50, y: 20 }])
+  house = rotateRoom(house, id)
+  expect(planOutline(kitchen()).corners).toEqual([{ x: 10, y: 20 }, { x: -110, y: 20 }, { x: -110, y: -40 }, { x: 10, y: -40 }])
+  house = rotateRoom(house, id)
+  expect(planOutline(kitchen()).corners).toEqual([{ x: 10, y: 20 }, { x: 10, y: -100 }, { x: 70, y: -100 }, { x: 70, y: 20 }])
+  house = rotateRoom(house, id)
+  expect(kitchen().placement.rotation).toBe(0)
+  expect(planOutline(kitchen()).corners).toEqual([{ x: 10, y: 20 }, { x: 130, y: 20 }, { x: 130, y: 80 }, { x: 10, y: 80 }])
 })
