@@ -1,5 +1,8 @@
 import { expect, test } from 'vitest'
-import { addRoom, createHouse, deleteWall, floorWalls, insertWall, moveRoom, putOpening, SHARED_WALL_MAX, setWallThickness, updateRoom, type House } from './house'
+import { addRoom, createHouse, type House } from './house'
+import { deleteWall, floorWalls, insertWall, moveRoom, setWall, setWallThickness, SHARED_WALL_MAX } from './walls'
+import { putOpening } from './openings'
+import { setRoom } from './testing'
 
 const rectangle = (width: number, depth: number) => [width, depth, width].map(length => ({ length, turn: 'left' as const }))
 
@@ -9,8 +12,8 @@ function kitchenAndHall() {
   const floorId = house.floors[0].id
   house = addRoom(addRoom(house, floorId, 'Kitchen'), floorId, 'Hall')
   const [kitchen, hall] = house.floors[0].rooms
-  house = updateRoom(house, kitchen.id, { walls: rectangle(120, 60), closure: 'calculated' })
-  house = updateRoom(house, hall.id, { walls: rectangle(60, 60), closure: 'calculated' })
+  house = setRoom(house, kitchen.id, { walls: rectangle(120, 60), closure: 'calculated' })
+  house = setRoom(house, hall.id, { walls: rectangle(60, 60), closure: 'calculated' })
   return { house, kitchen: kitchen.id, hall: hall.id }
 }
 
@@ -110,6 +113,16 @@ test('inserting a Wall keeps Openings and thickness overrides on the Walls they 
   expect(room(house, kitchen).walls.map(w => w.length)).toEqual([120, 30, 60, 120])
   expect(room(house, kitchen).wallThickness).toEqual({ 2: 10, 4: 8 })
   expect(house.floors[0].openings!.map(o => [o.id, o.wall])).toEqual([['a', 2], ['b', 4]])
+})
+
+test('replacing a Wall keeps its Openings and thickness overrides where they were', () => {
+  let { house, kitchen } = kitchenAndHall()
+  house = setWallThickness(setWallThickness(house, kitchen, 1, 10), kitchen, 3, 8)
+  house = putOpening(house, { id: 'a', kind: 'door', room: kitchen, wall: 1, offset: 5, width: 30 })
+  house = setWall(house, kitchen, 1, { length: 40, turn: 'right' })
+  expect(room(house, kitchen).walls[1]).toEqual({ length: 40, turn: 'right' })
+  expect(room(house, kitchen).wallThickness).toEqual({ 1: 10, 3: 8 })
+  expect(house.floors[0].openings!.map(o => o.wall)).toEqual([1])
 })
 
 test("deleting a Wall deletes its Openings and override, and moves the later Walls' ones down", () => {

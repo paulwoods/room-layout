@@ -1,5 +1,8 @@
 // DXF export: a Floor Plan as hand-written ASCII DXF (R12), in inches, at the House's shared origin.
-import { floorOpenings, floorWalls, planLabels, planOutline, toPlan, upright, type Floor } from './house'
+import { planOutline, toPlan, type Floor } from './house'
+import { floorWalls } from './walls'
+import { floorOpenings } from './openings'
+import { planLabels, upright } from './labels'
 import { inches as display } from './measurement'
 import type { Point } from './room'
 

@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest'
 import { floorDxf } from './dxf'
-import { addFloor, addRoom, createHouse, moveRoom, putOpening, rotateRoom, updateRoom, type House } from './house'
+import { addFloor, addRoom, createHouse, rotateRoom, type House } from './house'
+import { moveRoom } from './walls'
+import { putOpening } from './openings'
+import { setRoom } from './testing'
 
 const rectangle = (width: number, depth: number) => [width, depth, width].map(length => ({ length, turn: 'left' as const }))
 
@@ -38,8 +41,8 @@ function kitchenAndHall(): House {
   const floorId = house.floors[0].id
   house = addRoom(addRoom(house, floorId, 'Kitchen'), floorId, 'Hall')
   const [kitchen, hall] = house.floors[0].rooms.map(r => r.id)
-  house = updateRoom(house, kitchen, { walls: rectangle(120, 60), closure: 'calculated', ceilingHeight: 96 })
-  house = updateRoom(house, hall, { walls: rectangle(60, 60), closure: 'calculated' })
+  house = setRoom(house, kitchen, { walls: rectangle(120, 60), closure: 'calculated', ceilingHeight: 96 })
+  house = setRoom(house, hall, { walls: rectangle(60, 60), closure: 'calculated' })
   house = moveRoom(house, hall, 125, 10)
   return putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 10, width: 30 })
 }
@@ -113,7 +116,7 @@ test('two Floors use the shared origin, so a stairwell at the same plan position
   house = addRoom(house, first, 'Stairwell')
   for (const f of house.floors) {
     const stair = f.rooms.find(r => r.name === 'Stairwell')!
-    house = updateRoom(house, stair.id, { walls: rectangle(36, 120), closure: 'calculated' })
+    house = setRoom(house, stair.id, { walls: rectangle(36, 120), closure: 'calculated' })
   }
   house = moveRoom(house, house.floors[0].rooms[2].id, 300, 0)
   house = moveRoom(house, house.floors[1].rooms[0].id, 300, 0)

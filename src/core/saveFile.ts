@@ -1,6 +1,6 @@
 // Save-file: one House per file, for moving a House between devices (ADR-0001).
 import type { Floor, House, Opening, Placement, Room } from './house'
-import type { Wall } from './room'
+import { wallCount, type Wall } from './room'
 
 const FORMAT = 'room-layout'
 const VERSION = 1
@@ -18,6 +18,7 @@ export function parseSaveFile(text: string): House {
   if (file?.format !== FORMAT) throw unreadable('it was not exported from Room Layout')
   if (file.version !== VERSION) throw unreadable(`it is version ${file.version}, and this app reads version ${VERSION}`)
   if (!isHouse(file.house)) throw unreadable('its House is incomplete or damaged')
+  if (!isIntact(file.house)) throw unreadable('an Opening points at a Room or Wall that is not there')
   return file.house
 }
 
@@ -41,3 +42,10 @@ const isOpening = (o: any): o is Opening =>
 const isFloor = (f: any): f is Floor => isNamed(f) && Array.isArray(f.rooms) && f.rooms.every(isRoom)
   && (f.openings === undefined || (Array.isArray(f.openings) && f.openings.every(isOpening)))
 const isHouse = (h: any): h is House => isNamed(h) && Array.isArray(h.floors) && h.floors.length > 0 && h.floors.every(isFloor)
+
+/** Every Opening points at a Wall that still exists on the Room it was entered from — the range every draw path already assumes. */
+const isIntact = (h: House): boolean =>
+  h.floors.every(f => (f.openings ?? []).every(o => {
+    const room = f.rooms.find(r => r.id === o.room)
+    return !!room && o.wall < wallCount(room.walls, room.closure)
+  }))

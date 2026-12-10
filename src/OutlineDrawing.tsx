@@ -1,4 +1,5 @@
-import type { Opening, PlanLabels } from './core/house'
+import type { Opening } from './core/house'
+import type { PlanLabels } from './core/labels'
 import { inches } from './core/measurement'
 import { OPENING_COLOURS } from './core/planSvg'
 import { bounds, type Outline } from './core/room'

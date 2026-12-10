@@ -1,5 +1,8 @@
 // The Floor Plan drawing as SVG markup: drawn once here, shown on screen by FloorPlan.tsx and exported as a file.
-import { floorOpenings, floorWalls, planLabels, planOutline, toPlan, upright, type Floor, type Opening } from './house'
+import { planOutline, toPlan, type Floor, type Opening } from './house'
+import { floorWalls } from './walls'
+import { floorOpenings } from './openings'
+import { planLabels, upright } from './labels'
 import { inches } from './measurement'
 import { bounds, type Outline, type Point } from './room'
 

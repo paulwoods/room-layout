@@ -1,5 +1,8 @@
 import { expect, test } from 'vitest'
-import { addRoom, createHouse, deleteOpening, deleteRoom, floorOpenings, moveRoom, putOpening, roomOpenings, updateRoom } from './house'
+import { addRoom, createHouse, deleteRoom } from './house'
+import { moveRoom } from './walls'
+import { deleteOpening, floorOpenings, putOpening, roomOpenings } from './openings'
+import { setRoom } from './testing'
 
 const rectangle = (width: number, depth: number) => [width, depth, width].map(length => ({ length, turn: 'left' as const }))
 
@@ -9,8 +12,8 @@ function kitchenAndHall() {
   const floorId = house.floors[0].id
   house = addRoom(addRoom(house, floorId, 'Kitchen'), floorId, 'Hall')
   const [kitchen, hall] = house.floors[0].rooms.map(r => r.id)
-  house = updateRoom(house, kitchen, { walls: rectangle(120, 60), closure: 'calculated' })
-  house = updateRoom(house, hall, { walls: rectangle(60, 60), closure: 'calculated' })
+  house = setRoom(house, kitchen, { walls: rectangle(120, 60), closure: 'calculated' })
+  house = setRoom(house, hall, { walls: rectangle(60, 60), closure: 'calculated' })
   return { house: moveRoom(house, hall, 125, 10), kitchen, hall }
 }
 

@@ -58,6 +58,15 @@ export function outline(walls: Wall[], closure: Closure): Outline {
 export const round = (n: number) => Math.round(n * 10) / 10 || 0 // `|| 0` turns -0 from trig noise into 0
 export const roundPoint = (p: Point): Point => ({ x: round(p.x), y: round(p.y) })
 
+/** Add two points, k multiples of q. */
+export const plus = (p: Point, q: Point, k = 1): Point => ({ x: p.x + q.x * k, y: p.y + q.y * k })
+
+/** Dot product of two points. */
+export const dot = (p: Point, q: Point) => p.x * q.x + p.y * q.y
+
+/** How many Walls an Opening or thickness override can name: every Wall of the outline, including a calculated last Wall. */
+export const wallCount = (walls: Wall[], closure: Closure) => outline(walls, closure).walls.length
+
 /** A Closure Gap above this many inches is worth re-measuring. Tune on real Rooms. */
 export const CLOSURE_GAP_LIMIT = 1
 

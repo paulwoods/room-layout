@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { floorWalls, planOutline, type Floor, type PlanWall, type Room } from './core/house'
+import { planOutline, type Floor, type Room } from './core/house'
+import { floorWalls, type PlanWall } from './core/walls'
 import { floorPlanBody } from './core/planSvg'
 import { parseMeasurement } from './core/measurement'
 import { bounds, type Outline, type Point } from './core/room'

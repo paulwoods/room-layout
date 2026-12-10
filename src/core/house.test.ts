@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, moveRoom, planOutline, referenceOutlines, renameFloor, rotateRoom, updateRoom } from './house'
+import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, planOutline, referenceOutlines, renameFloor, rotateRoom, updateRoom } from './house'
+import { moveRoom } from './walls'
+import { setRoom } from './testing'
 
 test('a new House starts with one Floor', () => {
   const house = createHouse('12 Elm St')
@@ -15,13 +17,14 @@ test('a named Room added to a Floor starts open, with no Walls', () => {
   expect(house.floors[0].rooms).toEqual([])
 })
 
-test("updating a Room's Walls and closure changes only that Room", () => {
+test("updating a Room's closure changes only that Room", () => {
   let house = createHouse('12 Elm St')
   const floorId = house.floors[0].id
   house = addRoom(addRoom(house, floorId, 'Kitchen'), floorId, 'Hall')
   const [kitchen, hall] = house.floors[0].rooms
   const walls = [{ length: 120, turn: 'left' as const }, { length: 60, turn: 'left' as const }]
-  const updated = updateRoom(house, kitchen.id, { walls, closure: 'calculated' })
+  house = setRoom(house, kitchen.id, { walls })
+  const updated = updateRoom(house, kitchen.id, { closure: 'calculated' })
   expect(updated.floors[0].rooms).toEqual([{ ...kitchen, walls, closure: 'calculated' }, hall])
 })
 
@@ -60,7 +63,7 @@ const rectangle = [120, 60, 120].map(length => ({ length, turn: 'left' as const 
 function houseWithKitchen() {
   let house = createHouse('12 Elm St')
   house = addRoom(house, house.floors[0].id, 'Kitchen')
-  return updateRoom(house, house.floors[0].rooms[0].id, { walls: rectangle, closure: 'calculated' })
+  return setRoom(house, house.floors[0].rooms[0].id, { walls: rectangle, closure: 'calculated' })
 }
 
 test('a new Room is placed at the origin, unrotated', () => {

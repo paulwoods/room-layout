@@ -16,6 +16,10 @@ _Avoid_: Level, storey
 The drawing of one Floor, with each of its Rooms placed in position relative to the others.
 _Avoid_: Layout, map, blueprint
 
+**Plan Label**:
+The text a Room shows on the Floor Plan: its name, area and Ceiling height if entered, and each Wall's length with a text angle at its midpoint, kept upright for reading.
+_Avoid_: Annotation, marker
+
 **Reference Floor**:
 Another Floor of the same House shown faintly beneath the Floor Plan being arranged, so its Rooms can be lined up with the storey above or below; it is only a guide and is never changed from there.
 _Avoid_: Underlay, overlay, ghost floor

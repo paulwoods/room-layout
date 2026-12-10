@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { addRoom, createHouse, planLabels, updateRoom, type Room } from './house'
+import { addRoom, createHouse, updateRoom, type Room } from './house'
+import { planLabels } from './labels'
 
 const room = (changes: Partial<Room>): Room => ({ id: 'r', name: 'Kitchen', walls: [], closure: 'open', placement: { x: 0, y: 0, rotation: 0 }, ...changes })
 

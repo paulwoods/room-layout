@@ -1,5 +1,7 @@
 import { createContext, useContext, useRef, useState, type FormEvent } from 'react'
-import { planLabels, type Opening, type Room, type RoomOpening } from './core/house'
+import { planLabels } from './core/labels'
+import type { Opening, Room } from './core/house'
+import type { RoomOpening } from './core/openings'
 import { parseAngle, parseMeasurement } from './core/measurement'
 import { CLOSURE_GAP_LIMIT, outline, type Closure, type Wall } from './core/room'
 import { OutlineDrawing } from './OutlineDrawing'
@@ -15,7 +17,9 @@ const editing = (field: string) => `${field}:${focuses}`
 
 interface Props {
   room: Room
-  onRoomChange: (changes: Partial<Pick<Room, 'walls' | 'closure' | 'ceilingHeight'>>, editing?: string) => void
+  onRoomChange: (changes: Partial<Pick<Room, 'closure' | 'ceilingHeight'>>, editing?: string) => void
+  /** Replace Wall `i` in place; its Wall index, and every later Wall's, cannot move. */
+  onSetWall: (i: number, wall: Wall, editing?: string) => void
   onInsertWall: (at: number, wall: Wall) => void
   onDeleteWall: (i: number) => void
   /** This Room's Openings, measured from its side, including those entered from the other side of a Shared Wall. */
@@ -26,7 +30,7 @@ interface Props {
   onBack: () => void
 }
 
-export function RoomView({ room, onRoomChange, onInsertWall, onDeleteWall, openings, onOpening, onDeleteOpening, back, onBack }: Props) {
+export function RoomView({ room, onRoomChange, onSetWall, onInsertWall, onDeleteWall, openings, onOpening, onDeleteOpening, back, onBack }: Props) {
   const [next, setNext] = useState('')
   const [insertAfter, setInsertAfter] = useState<number | null>(null)
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
@@ -40,7 +44,7 @@ export function RoomView({ room, onRoomChange, onInsertWall, onDeleteWall, openi
   const backAtStart = walls.length > 0 && end.x === 0 && end.y === 0
 
   const close = (to: Closure) => onRoomChange({ closure: to })
-  const replace = (i: number, wall: Wall, field?: string) => onRoomChange({ walls: walls.map((w, j) => (j === i ? wall : w)) }, field && editing(field))
+  const replace = (i: number, wall: Wall, field?: string) => onSetWall(i, wall, field && editing(field))
 
   function remove(i: number) {
     onDeleteWall(i)
