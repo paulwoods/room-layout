@@ -1,5 +1,5 @@
 import { createContext, useContext, useRef, useState, type FormEvent } from 'react'
-import { planLabels, type Room } from './core/house'
+import { planLabels, type Opening, type Room } from './core/house'
 import { parseAngle, parseMeasurement } from './core/measurement'
 import { CLOSURE_GAP_LIMIT, outline, type Closure, type Wall } from './core/room'
 import { OutlineDrawing } from './OutlineDrawing'
@@ -10,11 +10,15 @@ export const Rewinds = createContext(0)
 interface Props {
   room: Room
   onRoomChange: (changes: Partial<Pick<Room, 'walls' | 'closure' | 'ceilingHeight'>>) => void
+  /** This Room's Openings, measured from its side, including those entered from the other side of a Shared Wall. */
+  openings: (Opening & { overflows: boolean })[]
+  onOpening: (opening: Opening) => void
+  onDeleteOpening: (id: string) => void
   back: string
   onBack: () => void
 }
 
-export function RoomView({ room, onRoomChange, back, onBack }: Props) {
+export function RoomView({ room, onRoomChange, openings, onOpening, onDeleteOpening, back, onBack }: Props) {
   const [next, setNext] = useState('')
   const [insertAfter, setInsertAfter] = useState<number | null>(null)
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
@@ -56,7 +60,7 @@ export function RoomView({ room, onRoomChange, back, onBack }: Props) {
     <main>
       <button className="back" onClick={onBack}>‹ {back}</button>
       <h1>{room.name}</h1>
-      <OutlineDrawing outline={shape} labels={planLabels(room)} />
+      <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} />
       <label className="ceiling">
         Ceiling height
         <input
@@ -163,6 +167,83 @@ export function RoomView({ room, onRoomChange, back, onBack }: Props) {
       ) : (
         <button className="close" onClick={() => change(walls, 'open')}>Reopen Room</button>
       )}
+
+      {shape.walls.length > 0 && (
+        <Openings roomId={room.id} wallCount={shape.walls.length} openings={openings} onOpening={onOpening} onDelete={onDeleteOpening} />
+      )}
     </main>
+  )
+}
+
+const KINDS = { door: 'Door', window: 'Window' }
+
+/** Doors and Windows: each placed on a Wall by its distance from the Wall's starting Corner, and its width. */
+function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
+  roomId: string
+  wallCount: number
+  openings: (Opening & { overflows: boolean })[]
+  onOpening: (opening: Opening) => void
+  onDelete: (id: string) => void
+}) {
+  const rewinds = useContext(Rewinds)
+  const [kind, setKind] = useState<Opening['kind']>('door')
+  const [wall, setWall] = useState(0)
+  const [offset, setOffset] = useState('')
+  const [width, setWidth] = useState('')
+  const newOffset = parseMeasurement(offset), newWidth = parseMeasurement(width)
+  const wallOptions = Array.from({ length: wallCount }, (_, i) => <option key={i} value={i}>Wall {i + 1}</option>)
+
+  function add(event: FormEvent) {
+    event.preventDefault()
+    if (newOffset === null || newWidth === null) return
+    onOpening({ id: crypto.randomUUID(), kind, room: roomId, wall, offset: newOffset, width: newWidth })
+    setOffset('')
+    setWidth('')
+  }
+
+  // A change from this side re-anchors the Opening to this Room's Wall; it is still the one Opening.
+  const edit = ({ overflows: _, ...o }: Opening & { overflows?: boolean }, changes: Partial<Opening>) => onOpening({ ...o, ...changes })
+  const length = (o: Opening, field: 'offset' | 'width', label: string) => (
+    <input
+      inputMode="decimal"
+      aria-label={`${KINDS[o.kind]} on Wall ${o.wall + 1}: ${label} in inches`}
+      defaultValue={o[field]}
+      onChange={e => {
+        const value = parseMeasurement(e.target.value)
+        e.target.setAttribute('aria-invalid', String(value === null))
+        if (value !== null) edit(o, { [field]: value })
+      }}
+    />
+  )
+
+  return (
+    <section className="openings">
+      <h2>Doors and Windows</h2>
+      <ol className="walls">
+        {openings.map(o => (
+          <li key={`${o.id}-${rewinds}`}>
+            <select aria-label="Door or Window" value={o.kind} onChange={e => edit(o, { kind: e.target.value as Opening['kind'] })}>
+              <option value="door">Door</option>
+              <option value="window">Window</option>
+            </select>
+            <select aria-label={`${KINDS[o.kind]}'s Wall`} value={o.wall} onChange={e => edit(o, { wall: Number(e.target.value) })}>{wallOptions}</select>
+            <button aria-label={`Delete ${KINDS[o.kind]} on Wall ${o.wall + 1}`} onClick={() => onDelete(o.id)}>✕</button>
+            <label>from Corner {length(o, 'offset', 'distance from the starting Corner')}</label>
+            <label>width {length(o, 'width', 'width')}</label>
+            {o.overflows && <p className="gap too-big">Runs past the end of its Wall — worth re-measuring</p>}
+          </li>
+        ))}
+      </ol>
+      <form onSubmit={add} className="add-opening">
+        <select aria-label="New Opening: Door or Window" value={kind} onChange={e => setKind(e.target.value as Opening['kind'])}>
+          <option value="door">Door</option>
+          <option value="window">Window</option>
+        </select>
+        <select aria-label="New Opening's Wall" value={wall} onChange={e => setWall(Number(e.target.value))}>{wallOptions}</select>
+        <input inputMode="decimal" placeholder="from Corner" aria-label="New Opening: distance from the Wall's starting Corner in inches" value={offset} onChange={e => setOffset(e.target.value)} aria-invalid={offset !== '' && newOffset === null} />
+        <input inputMode="decimal" placeholder="width" aria-label="New Opening: width in inches" value={width} onChange={e => setWidth(e.target.value)} aria-invalid={width !== '' && newWidth === null} />
+        <button disabled={newOffset === null || newWidth === null}>Add {KINDS[kind]}</button>
+      </form>
+    </section>
   )
 }

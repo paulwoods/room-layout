@@ -57,3 +57,14 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .undo { position: fixed; right: 1rem; bottom: 1rem; display: flex; gap: .5rem; z-index: 1; }
 .undo button { min-width: 48px; font-size: 1.2rem; box-shadow: 0 1px 4px #0004; }
 .undo ~ main { padding-bottom: 5rem; }
+.openings li { flex-wrap: wrap; border-bottom: 1px solid #dde; padding-bottom: .5rem; }
+.openings label { display: flex; align-items: center; gap: .5rem; flex: 1 1 10rem; }
+.openings li .gap { flex-basis: 100%; margin: 0; }
+.add-opening { flex-wrap: wrap; }
+.add-opening input { flex: 1 1 8rem; }
+.add-opening button { flex-basis: 100%; }
+.outline .opening { stroke-linecap: butt; }
+.outline .opening.door, .plan .opening.door polygon { stroke: #b7791f; fill: #fbd38d; }
+.outline .opening.window, .plan .opening.window polygon { stroke: #2b6cb0; fill: #bee3f8; }
+.plan .opening polygon { stroke-width: 1; fill-opacity: 1; pointer-events: none; }
+.plan .opening text { font-size: 12px; fill: #1a202c; stroke: #fff; stroke-width: 3; paint-order: stroke; }

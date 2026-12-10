@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addFloor, addRoom, createHouse, moveRoom, rotateRoom, setWallThickness, updateRoom } from './house'
+import { addFloor, addRoom, createHouse, moveRoom, putOpening, rotateRoom, setWallThickness, updateRoom } from './house'
 import { parseSaveFile, toSaveFile } from './saveFile'
 
 test('a save-file round-trips to an identical House', () => {
@@ -10,6 +10,7 @@ test('a save-file round-trips to an identical House', () => {
   house = updateRoom(house, kitchen, { walls, closure: 'calculated', ceilingHeight: 96.5 })
   house = rotateRoom(moveRoom(house, kitchen, 30.2, -12), kitchen)
   house = setWallThickness(house, kitchen, 1, 10)
+  house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 0, offset: 12.5, width: 32 })
   expect(parseSaveFile(toSaveFile(house))).toEqual(house)
 })
 
@@ -23,7 +24,14 @@ test.each([
   ['a Room rotated 45°', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "placement": {"x": 0, "y": 0, "rotation": 45}, "walls": []}]}]}}'],
   ['a text ceiling height', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "ceilingHeight": "96", "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": []}]}]}}'],
   ['a text Wall thickness', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "wallThickness": {"1": "8"}, "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": []}]}]}}'],
+  ['an Opening that is neither Door nor Window', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [], "openings": [{"id": "o", "kind": "hatch", "room": "r", "wall": 0, "offset": 10, "width": 30}]}]}}'],
+  ['an Opening with a text width', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [], "openings": [{"id": "o", "kind": "door", "room": "r", "wall": 0, "offset": 10, "width": "30"}]}]}}'],
   ['a save-file from a newer version', '{"format": "room-layout", "version": 2, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": []}]}}'],
 ])('a malformed save-file (%s) is rejected with a clear message', (_, text) => {
   expect(() => parseSaveFile(text)).toThrow(/^This file is not a readable Room Layout save-file/)
+})
+
+test('a save-file from before Openings existed still loads', () => {
+  const text = '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": []}]}}'
+  expect(parseSaveFile(text).floors[0].openings).toBeUndefined()
 })

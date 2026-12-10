@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { floorWalls, planOutline, type Floor, type Room } from './core/house'
+import { floorOpenings, floorWalls, planOutline, type Floor, type Room } from './core/house'
 import { parseMeasurement } from './core/measurement'
 import type { Outline } from './core/room'
 
@@ -118,6 +118,15 @@ export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness 
         {walls.map(w => (
           <polygon key={`${w.room}-${w.wall}`} className={`wall ${w.kind}`} points={w.band.map(p => { const q = screen(p.x, p.y); return `${q.x},${q.y}` }).join(' ')} />
         ))}
+        {floorOpenings(shown).map(o => {
+          const at = screen(o.at.x, o.at.y)
+          return (
+            <g key={o.id} className={`opening ${o.kind}`}>
+              <polygon points={o.band.map(p => { const q = screen(p.x, p.y); return `${q.x},${q.y}` }).join(' ')} />
+              <text transform={`translate(${at.x} ${at.y}) rotate(${-o.angle})`}>{o.width.toFixed(1)}″</text>
+            </g>
+          )
+        })}
         {shown.rooms.map(room => {
           const shape = planOutline(room)
           const points = shape.corners.map(c => screen(c.x, c.y))

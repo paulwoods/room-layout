@@ -1,10 +1,10 @@
-import type { PlanLabels } from './core/house'
+import type { Opening, PlanLabels } from './core/house'
 import type { Outline } from './core/room'
 
 const inches = (n: number) => `${n.toFixed(1)}″`
 
 /** The Room outline and its plan labels, scaled to fit. Plan y points up; SVG y points down, so y is negated. */
-export function OutlineDrawing({ outline, labels }: { outline: Outline; labels: PlanLabels }) {
+export function OutlineDrawing({ outline, labels, openings }: { outline: Outline; labels: PlanLabels; openings: Opening[] }) {
   const points = outline.corners.map(c => ({ x: c.x, y: -c.y }))
   const xs = points.map(p => p.x), ys = points.map(p => p.y)
   // Text scales with the Room so it reads the same on any size of Room.
@@ -18,6 +18,15 @@ export function OutlineDrawing({ outline, labels }: { outline: Outline; labels: 
     <svg className="outline" viewBox={`${minX} ${minY} ${width} ${height}`} role="img" aria-label="Room outline">
       {outline.closed ? <polygon points={d} /> : <polyline points={d} />}
       <circle cx={0} cy={0} r={font / 4} />
+      {openings.map(o => {
+        // Each Opening as a thick stroke along its Wall, from its distance to its distance plus width.
+        const a = points[o.wall], b = points[(o.wall + 1) % points.length]
+        if (!a || !b) return null
+        const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
+        const at = (s: number) => ({ x: a.x + ((b.x - a.x) * s) / length, y: a.y + ((b.y - a.y) * s) / length })
+        const p = at(o.offset), q = at(o.offset + o.width)
+        return <line key={o.id} className={`opening ${o.kind}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} strokeWidth={font / 2} />
+      })}
       <g fontSize={font} strokeWidth={font / 4}>
         {labels.walls.map((w, i) => (
           <text key={i} transform={`translate(${w.at.x} ${-w.at.y}) rotate(${-w.angle})`}>{inches(w.length)}</text>

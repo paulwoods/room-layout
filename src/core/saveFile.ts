@@ -1,5 +1,5 @@
 // Save-file: one House per file, for moving a House between devices (ADR-0001).
-import type { Floor, House, Placement, Room } from './house'
+import type { Floor, House, Opening, Placement, Room } from './house'
 import type { Wall } from './room'
 
 const FORMAT = 'room-layout'
@@ -35,5 +35,9 @@ const isRoom = (r: any): r is Room =>
   isNamed(r) && ['open', 'calculated', 'measured'].includes(r.closure) && Array.isArray(r.walls) && r.walls.every(isWall)
   && isPlacement(r.placement) && (r.ceilingHeight === undefined || isLength(r.ceilingHeight))
   && (r.wallThickness === undefined || (typeof r.wallThickness === 'object' && r.wallThickness !== null && Object.values(r.wallThickness).every(isLength)))
+const isOpening = (o: any): o is Opening =>
+  isText(o?.id) && (o.kind === 'door' || o.kind === 'window') && isText(o.room) && Number.isInteger(o.wall) && o.wall >= 0
+  && isLength(o.offset) && isLength(o.width)
 const isFloor = (f: any): f is Floor => isNamed(f) && Array.isArray(f.rooms) && f.rooms.every(isRoom)
+  && (f.openings === undefined || (Array.isArray(f.openings) && f.openings.every(isOpening)))
 const isHouse = (h: any): h is House => isNamed(h) && Array.isArray(h.floors) && h.floors.length > 0 && h.floors.every(isFloor)

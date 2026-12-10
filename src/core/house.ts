@@ -24,6 +24,23 @@ export interface Floor {
   id: string
   name: string
   rooms: Room[]
+  /** Unset on Floors saved before Openings existed. */
+  openings?: Opening[]
+}
+
+/**
+ * A Door or Window, recorded once on its Floor against the Wall of the Room it was entered from.
+ * In a Shared Wall it is found from the other Room by geometry, so it is never stored twice.
+ */
+// ponytail: keyed by Wall index, like wallThickness; inserting or deleting an earlier Wall shifts it to the wrong Wall. Give Walls ids if that bites.
+export interface Opening {
+  id: string
+  kind: 'door' | 'window'
+  room: string
+  wall: number
+  /** Inches from the Wall's starting Corner to the near edge of the Opening. */
+  offset: number
+  width: number
 }
 
 export interface House {
@@ -53,7 +70,11 @@ export function updateRoom(house: House, roomId: string, changes: Partial<Pick<R
 }
 
 export function deleteRoom(house: House, roomId: string): House {
-  return { ...house, floors: house.floors.map(f => ({ ...f, rooms: f.rooms.filter(r => r.id !== roomId) })) }
+  return { ...house, floors: house.floors.map(f => ({
+    ...f,
+    rooms: f.rooms.filter(r => r.id !== roomId),
+    ...(f.openings && { openings: f.openings.filter(o => o.room !== roomId) }),
+  })) }
 }
 
 export function addFloor(house: House, name: string): House {
@@ -271,4 +292,73 @@ export function setWallThickness(house: House, roomId: string, wall: number, thi
   const room = floor.rooms.find(r => r.id === roomId)!
   const at = plus(room.placement, faces(room)[wall].n, current.thickness - thickness)
   return changeRoom(house, roomId, r => ({ ...r, placement: { ...r.placement, x: round(at.x), y: round(at.y) } }))
+}
+
+const changeFloor = (house: House, floorId: string, change: (floor: Floor) => Floor): House =>
+  ({ ...house, floors: house.floors.map(f => (f.id === floorId ? change(f) : f)) })
+
+/** Add an Opening, or replace the one with the same id. Its Room and Wall become its anchor, so an edit from either side of a Shared Wall keeps one Opening. */
+export function putOpening(house: House, opening: Opening): House {
+  return changeFloor(house, floorOf(house, opening.room).id, f => {
+    const others = (f.openings ?? []).filter(o => o.id !== opening.id)
+    return { ...f, openings: [...others, opening] }
+  })
+}
+
+/** The point the given distance along a Wall from its starting Corner. */
+const along = (f: Face, s: number) => plus(f.a, plus(f.b, f.a, -1), s / Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y))
+
+/**
+ * The Openings in a Room's Walls, each measured from that Room's side, and whether it runs past the end
+ * of the Wall it was entered on (so both sides of a Shared Wall agree).
+ */
+export function roomOpenings(floor: Floor, roomId: string): (Opening & { overflows: boolean })[] {
+  const own = faces(floor.rooms.find(r => r.id === roomId)!)
+  return (floor.openings ?? []).flatMap(o => {
+    const anchor = floor.rooms.find(r => r.id === o.room)
+    if (!anchor) return []
+    const length = outline(anchor.walls, anchor.closure).walls[o.wall]?.length ?? 0
+    const overflows = o.offset + o.width > length
+    if (o.room === roomId) return [{ ...o, overflows }]
+    // From the other side of a Shared Wall: find this Room's Wall facing the anchor Wall, and measure along it.
+    const f = faces(anchor)[o.wall]
+    const g = f && own.find(g => { const m = facing(f, g); return m && m.gap > 0 && m.gap <= NEIGHBOUR_DISTANCE })
+    if (!g) return []
+    const t = plus(g.b, g.a, -1), gLength = Math.hypot(t.x, t.y)
+    const from = (p: Point) => dot(plus(p, g.a, -1), t) / gLength
+    const offset = round(Math.min(from(along(f, o.offset)), from(along(f, o.offset + o.width))))
+    return [{ ...o, room: roomId, wall: g.wall, offset, overflows }]
+  })
+}
+
+export function deleteOpening(house: House, openingId: string): House {
+  return { ...house, floors: house.floors.map(f => (f.openings ? { ...f, openings: f.openings.filter(o => o.id !== openingId) } : f)) }
+}
+
+/** An Opening drawn on the Floor Plan: a band across its physical wall, with its width labelled at the band's middle. */
+export interface PlanOpening {
+  id: string
+  kind: Opening['kind']
+  width: number
+  band: Point[]
+  at: Point
+  /** Text angle in degrees anticlockwise, kept upright: -90 < angle <= 90. */
+  angle: number
+}
+
+export function floorOpenings(floor: Floor): PlanOpening[] {
+  const walls = floorWalls(floor)
+  return (floor.openings ?? []).flatMap(o => {
+    const anchor = floor.rooms.find(r => r.id === o.room)
+    const f = anchor && faces(anchor)[o.wall]
+    if (!f) return []
+    const thickness = walls.find(w => w.room === o.room && w.wall === o.wall)!.thickness
+    const p = along(f, o.offset), q = along(f, o.offset + o.width)
+    const band = [p, q, plus(q, f.n, thickness), plus(p, f.n, thickness)]
+    let angle = (Math.atan2(f.b.y - f.a.y, f.b.x - f.a.x) * 180) / Math.PI
+    if (angle > 90) angle -= 180
+    if (angle <= -90) angle += 180
+    const mid = plus(plus(p, q), f.n, thickness)
+    return [{ id: o.id, kind: o.kind, width: o.width, band: band.map(roundPoint), at: roundPoint({ x: mid.x / 2, y: mid.y / 2 }), angle: round(angle) }]
+  })
 }

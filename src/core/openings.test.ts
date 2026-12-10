@@ -1,0 +1,74 @@
+import { expect, test } from 'vitest'
+import { addRoom, createHouse, deleteOpening, deleteRoom, floorOpenings, moveRoom, putOpening, roomOpenings, updateRoom } from './house'
+
+const rectangle = (width: number, depth: number) => [width, depth, width].map(length => ({ length, turn: 'left' as const }))
+
+/** A 120 x 60 Kitchen at the origin, and a 60 x 60 Hall snapped 4.5" east of it: the Kitchen's Wall 2 and the Hall's Wall 4 are a Shared Wall. */
+function kitchenAndHall() {
+  let house = createHouse('12 Elm St')
+  const floorId = house.floors[0].id
+  house = addRoom(addRoom(house, floorId, 'Kitchen'), floorId, 'Hall')
+  const [kitchen, hall] = house.floors[0].rooms.map(r => r.id)
+  house = updateRoom(house, kitchen, { walls: rectangle(120, 60), closure: 'calculated' })
+  house = updateRoom(house, hall, { walls: rectangle(60, 60), closure: 'calculated' })
+  return { house: moveRoom(house, hall, 125, 10), kitchen, hall }
+}
+
+test('a Door added from the kitchen side of a Shared Wall is recorded once and shows in both Rooms', () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  // The Kitchen's east Wall runs north from (120, 0); the Door spans y 10 to 40.
+  house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 10, width: 30 })
+  const floor = house.floors[0]
+  expect(floorOpenings(floor)).toHaveLength(1)
+  expect(roomOpenings(floor, kitchen)).toEqual([{ id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 10, width: 30, overflows: false }])
+  // The Hall's west Wall runs south from (124.5, 70), so the same Door starts 30" along it.
+  expect(roomOpenings(floor, hall)).toEqual([{ id: 'd', kind: 'door', room: hall, wall: 3, offset: 30, width: 30, overflows: false }])
+})
+
+test('the same Door edited from the hall side stays one Door, and the kitchen side sees the change', () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 10, width: 30 })
+  const { overflows: _, ...fromHall } = roomOpenings(house.floors[0], hall)[0]
+  house = putOpening(house, { ...fromHall, width: 25 })
+  expect(floorOpenings(house.floors[0])).toHaveLength(1)
+  // Narrowed from the Hall's side, so its Kitchen-side start moves from 10" up to 15" up.
+  expect(roomOpenings(house.floors[0], kitchen)).toEqual([{ id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 15, width: 25, overflows: false }])
+})
+
+test('a Window on an External Wall is drawn across the 6.5" wall, with its width labelled, and only in its own Room', () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  // The Kitchen's south Wall runs east from (0, 0).
+  house = putOpening(house, { id: 'w', kind: 'window', room: kitchen, wall: 0, offset: 30, width: 48 })
+  expect(floorOpenings(house.floors[0])).toEqual([{
+    id: 'w', kind: 'window', width: 48,
+    band: [{ x: 30, y: 0 }, { x: 78, y: 0 }, { x: 78, y: -6.5 }, { x: 30, y: -6.5 }],
+    at: { x: 54, y: -3.2 }, angle: 0,
+  }])
+  expect(roomOpenings(house.floors[0], hall)).toEqual([])
+})
+
+test('a Door in a Shared Wall is drawn across the gap between the two Rooms', () => {
+  let { house, kitchen } = kitchenAndHall()
+  house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 10, width: 30 })
+  expect(floorOpenings(house.floors[0])[0].band).toEqual([{ x: 120, y: 10 }, { x: 120, y: 40 }, { x: 124.5, y: 40 }, { x: 124.5, y: 10 }])
+})
+
+test('an Opening that runs past the end of its Wall is flagged, from either side', () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  // The Kitchen's east Wall is 60" long; 40 + 30 runs 10" past it.
+  house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 40, width: 30 })
+  expect(roomOpenings(house.floors[0], kitchen)[0].overflows).toBe(true)
+  expect(roomOpenings(house.floors[0], hall)[0].overflows).toBe(true)
+  house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 30, width: 30 })
+  expect(roomOpenings(house.floors[0], kitchen)[0].overflows).toBe(false)
+})
+
+test('a deleted Opening is gone from both Rooms, and deleting a Room deletes its Openings', () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 10, width: 30 })
+  house = putOpening(house, { id: 'w', kind: 'window', room: kitchen, wall: 0, offset: 30, width: 48 })
+  const deleted = deleteOpening(house, 'd')
+  expect(roomOpenings(deleted.floors[0], kitchen).map(o => o.id)).toEqual(['w'])
+  expect(roomOpenings(deleted.floors[0], hall)).toEqual([])
+  expect(deleteRoom(house, kitchen).floors[0].openings).toEqual([])
+})
