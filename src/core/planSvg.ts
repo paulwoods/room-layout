@@ -22,7 +22,7 @@ const label = (cls: string, text: string, at: Point, size: number, angle?: numbe
   `<text class="${cls}" ${angle !== undefined ? `transform="translate(${at.x} ${-at.y || 0}) rotate(${-angle || 0})"` : `x="${at.x}" y="${-at.y || 0}"`} font-size="${r(size)}" fill="#1a202c" stroke="#fff" stroke-width="${r(size / 5)}" paint-order="stroke">${escape(text)}</text>`
 
 /** Everything the Floor Plan draws, in plan inches, plus the box around it. */
-function draw(floor: Floor, reference: Outline[], selected?: string) {
+function draw(floor: Floor, reference: Outline[], selected?: string, numbered = false) {
   const walls = floorWalls(floor), openings = floorOpenings(floor), outlines = floor.rooms.map(planOutline)
   const b = bounds([...walls.flatMap(w => w.band), ...outlines.flatMap(o => o.corners), ...reference.flatMap(o => o.corners), { x: 0, y: 0 }])
   const box = { x: b.minX, y: -b.maxY, w: b.maxX - b.minX, h: b.maxY - b.minY }
@@ -42,12 +42,12 @@ function draw(floor: Floor, reference: Outline[], selected?: string) {
         label('name', room.name, at, font),
         labels.area === null ? '' : label('area', `${labels.area.toFixed(1)} sq ft`, below(1), font * 0.8),
         labels.ceilingHeight === undefined ? '' : label('ceiling', `Ceiling ${inches(labels.ceilingHeight)}`, below(labels.area === null ? 1 : 2), font * 0.8),
-        ...labels.walls.map(w => {
+        ...labels.walls.map((w, i) => {
           // Just inside the Room, off the wall band: stepped from the Wall's midpoint towards the Room's centre.
           // ponytail: the centre can sit outside a strongly concave Room, putting a label outside; fine until it bites.
           const p = toPlan(room, w.at), angle = upright(w.angle + room.placement.rotation), rad = (angle * Math.PI) / 180
           const n = { x: -Math.sin(rad), y: Math.cos(rad) }, step = (Math.sign(n.x * (at.x - p.x) + n.y * (at.y - p.y)) || 1) * font * 0.6
-          return label('length', inches(w.length), { x: r(p.x + n.x * step), y: r(p.y + n.y * step) }, font * 0.8, angle)
+          return label('length', numbered ? `${i + 1}) ${inches(w.length)}` : inches(w.length), { x: r(p.x + n.x * step), y: r(p.y + n.y * step) }, font * 0.8, angle)
         }),
         '</g>',
       ].join('')
@@ -64,7 +64,7 @@ function draw(floor: Floor, reference: Outline[], selected?: string) {
 }
 
 /** The Floor Plan as it appears on screen, for FloorPlan.tsx to place with its pan-and-zoom transform. */
-export const floorPlanBody = (floor: Floor, reference: Outline[], selected?: string) => draw(floor, reference, selected).body
+export const floorPlanBody = (floor: Floor, reference: Outline[], selected?: string) => draw(floor, reference, selected, true).body
 
 /**
  * The Floor Plan as a standalone SVG file, at 1:48 (¼″ to the foot) so it opens in a browser or Inkscape and prints readably,

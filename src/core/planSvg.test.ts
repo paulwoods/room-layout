@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Floor, Room } from './house'
-import { floorPlanSvg } from './planSvg'
+import { floorPlanBody, floorPlanSvg } from './planSvg'
 
 /** A minimal SVG reader for these tests: each element's name, attributes and own text. */
 function parse(svg: string) {
@@ -52,6 +52,13 @@ test("the Floor Plan SVG labels each Wall's length by its midpoint, just inside 
     ['120.0″', 'translate(-57.4 -60) rotate(-90)'],
     ['60.0″', 'translate(-30 -2.6) rotate(0)'],
   ])
+})
+
+test("the Floor Plan on screen numbers each Wall's length, matching the Room's wall list", () => {
+  const texts = (body: string) => parse(body).filter(e => e.name === 'text' && e.attrs.class === 'length')
+  // Wall 4 is the calculated closing Wall; downloads stay bare (the test above reads floorPlanSvg).
+  const one: Floor = { ...floor, rooms: [room('k', 'Kitchen', 0, 0)] }
+  expect(texts(floorPlanBody(one, [])).map(e => e.text)).toEqual(['1) 120.0″', '2) 60.0″', '3) 120.0″', '4) 60.0″'])
 })
 
 test('the Floor Plan SVG labels each Opening with its width', () => {

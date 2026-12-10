@@ -30,7 +30,7 @@ export function OutlineDrawing({ outline, labels, openings }: { outline: Outline
       })}
       <g fontSize={font} strokeWidth={font / 4}>
         {labels.walls.map((w, i) => (
-          <text key={i} transform={`translate(${w.at.x} ${-w.at.y}) rotate(${-w.angle})`}>{inches(w.length)}</text>
+          <text key={i} transform={`translate(${w.at.x} ${-w.at.y}) rotate(${-w.angle})`}>{`${i + 1}) ${inches(w.length)}`}</text>
         ))}
         <text className="room-label" x={labels.at.x} y={-labels.at.y - ((centre.length - 1) * font * 1.2) / 2}>
           {centre.map((line, i) => <tspan key={i} x={labels.at.x} dy={i ? font * 1.2 : 0}>{line}</tspan>)}
