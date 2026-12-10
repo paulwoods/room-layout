@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addRoom, moveRoom, rotateRoom, updateRoom, type Floor, type House } from './core/house'
+import { addRoom, moveRoom, rotateRoom, setWallThickness, updateRoom, type Floor, type House } from './core/house'
 import { count } from './format'
 import { FloorPlan } from './FloorPlan'
 import { AddForm } from './NameForms'
@@ -29,6 +29,7 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
           floor={floor}
           onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))}
           onRotate={id => onChange(rotateRoom(house, id))}
+          onWallThickness={(id, wall, thickness) => onChange(setWallThickness(house, id, wall, thickness))}
         />
       )}
       <ul className="list">

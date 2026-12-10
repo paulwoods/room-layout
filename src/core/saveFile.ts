@@ -34,5 +34,6 @@ const isPlacement = (p: any): p is Placement =>
 const isRoom = (r: any): r is Room =>
   isNamed(r) && ['open', 'calculated', 'measured'].includes(r.closure) && Array.isArray(r.walls) && r.walls.every(isWall)
   && isPlacement(r.placement) && (r.ceilingHeight === undefined || isLength(r.ceilingHeight))
+  && (r.wallThickness === undefined || (typeof r.wallThickness === 'object' && r.wallThickness !== null && Object.values(r.wallThickness).every(isLength)))
 const isFloor = (f: any): f is Floor => isNamed(f) && Array.isArray(f.rooms) && f.rooms.every(isRoom)
 const isHouse = (h: any): h is House => isNamed(h) && Array.isArray(h.floors) && h.floors.length > 0 && h.floors.every(isFloor)

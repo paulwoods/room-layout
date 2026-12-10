@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { planOutline, type Floor, type Room } from './core/house'
+import { floorWalls, planOutline, type Floor, type Room } from './core/house'
+import { parseMeasurement } from './core/measurement'
 
 interface Props {
   floor: Floor
   onMove: (roomId: string, x: number, y: number) => void
   onRotate: (roomId: string) => void
+  onWallThickness: (roomId: string, wall: number, thickness: number) => void
 }
 
 /** Screen pixels from plan inches: screen = t + plan * k, with plan y flipped (plan y points up). */
@@ -14,7 +16,7 @@ type Gesture = { kind: 'pan' } | { kind: 'room'; id: string; start: { x: number;
 const moved = (room: Room, dx: number, dy: number): Room => ({ ...room, placement: { ...room.placement, x: room.placement.x + dx, y: room.placement.y + dy } })
 
 /** The Floor Plan: drag Rooms, drag the background to pan, pinch or wheel to zoom. */
-export function FloorPlan({ floor, onMove, onRotate }: Props) {
+export function FloorPlan({ floor, onMove, onRotate, onWallThickness }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [view, setView] = useState<View>({ tx: 0, ty: 0, k: 1 })
   const [selected, setSelected] = useState<string | null>(null)
@@ -98,12 +100,17 @@ export function FloorPlan({ floor, onMove, onRotate }: Props) {
 
   const screen = (x: number, y: number) => ({ x: view.tx + x * view.k, y: view.ty - y * view.k })
   const selectedRoom = floor.rooms.find(r => r.id === selected)
+  const shown = drag ? { ...floor, rooms: floor.rooms.map(r => (r.id === drag.id ? moved(r, drag.dx, drag.dy) : r)) } : floor
+  const walls = floorWalls(shown)
 
   return (
     <>
       <svg ref={svg} className="plan" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`${floor.name} Floor Plan`}>
-        {floor.rooms.map(room => {
-          const shape = planOutline(drag?.id === room.id ? moved(room, drag.dx, drag.dy) : room)
+        {walls.map(w => (
+          <polygon key={`${w.room}-${w.wall}`} className={`wall ${w.kind}`} points={w.band.map(p => { const q = screen(p.x, p.y); return `${q.x},${q.y}` }).join(' ')} />
+        ))}
+        {shown.rooms.map(room => {
+          const shape = planOutline(room)
           const points = shape.corners.map(c => screen(c.x, c.y))
           const d = points.map(p => `${p.x},${p.y}`).join(' ')
           const label = { x: points.reduce((s, p) => s + p.x, 0) / points.length, y: points.reduce((s, p) => s + p.y, 0) / points.length }
@@ -116,7 +123,30 @@ export function FloorPlan({ floor, onMove, onRotate }: Props) {
           )
         })}
       </svg>
-      {selectedRoom && <button className="rotate" onClick={() => onRotate(selectedRoom.id)}>⟲ Rotate {selectedRoom.name} 90°</button>}
+      {selectedRoom && (
+        <>
+          <button className="rotate" onClick={() => onRotate(selectedRoom.id)}>⟲ Rotate {selectedRoom.name} 90°</button>
+          <ol className="walls">
+            {walls.filter(w => w.room === selectedRoom.id).map(w => (
+              <li key={`${selectedRoom.id}-${w.wall}-${w.kind}-${w.thickness}`}>
+                <span className="n">{w.wall + 1}</span>
+                <span className="kind">{w.kind === 'shared' ? 'Shared Wall' : 'External Wall'}</span>
+                <input
+                  className="thickness"
+                  inputMode="decimal"
+                  aria-label={`Wall ${w.wall + 1} ${w.kind === 'shared' ? 'Shared' : 'External'} Wall thickness in inches`}
+                  defaultValue={w.thickness}
+                  onBlur={e => {
+                    const thickness = parseMeasurement(e.target.value)
+                    e.target.setAttribute('aria-invalid', String(thickness === null))
+                    if (thickness !== null && thickness !== w.thickness) onWallThickness(selectedRoom.id, w.wall, thickness)
+                  }}
+                />
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
     </>
   )
 }

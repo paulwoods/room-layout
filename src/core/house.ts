@@ -9,6 +9,8 @@ export interface Room {
   /** Measured floor-to-ceiling height in inches; unset until entered. */
   ceilingHeight?: number
   placement: Placement
+  /** Thickness overrides in inches, by Wall index in the closed outline; unset Walls take the default. */
+  wallThickness?: Record<number, number>
 }
 
 /** Where a Room sits on its Floor Plan: its first Corner's plan position, and its rotation anticlockwise in 90° steps. */
@@ -121,9 +123,14 @@ function changeRoom(house: House, roomId: string, change: (room: Room) => Room):
   return { ...house, floors: house.floors.map(f => ({ ...f, rooms: f.rooms.map(r => (r.id === roomId ? change(r) : r)) })) }
 }
 
-/** Drag a Room so its first Corner sits at (x, y) on the Floor Plan. */
+const floorOf = (house: House, roomId: string) => house.floors.find(f => f.rooms.some(r => r.id === roomId))!
+
+/** Drop a Room with its first Corner at (x, y), snapped to a nearby neighbour's Wall if there is one. */
 export function moveRoom(house: House, roomId: string, x: number, y: number): House {
-  return changeRoom(house, roomId, r => ({ ...r, placement: { ...r.placement, x: round(x), y: round(y) } }))
+  const floor = floorOf(house, roomId)
+  const room = floor.rooms.find(r => r.id === roomId)!
+  const at = snap(floor, { ...room, placement: { ...room.placement, x, y } })
+  return changeRoom(house, roomId, r => ({ ...r, placement: { ...r.placement, x: round(at.x), y: round(at.y) } }))
 }
 
 /** The Room's outline in plan coordinates: rotated about its first Corner, then moved into place. */
@@ -147,4 +154,112 @@ function quarterTurn(p: Point, rotation: Placement['rotation']): Point {
 /** Turn a Room a further 90° anticlockwise about its first Corner. */
 export function rotateRoom(house: House, roomId: string): House {
   return changeRoom(house, roomId, r => ({ ...r, placement: { ...r.placement, rotation: ((r.placement.rotation + 90) % 360) as Placement['rotation'] } }))
+}
+
+export const SHARED_WALL = 4.5
+export const EXTERNAL_WALL = 6.5
+/** Facing Walls closer than this many inches snap together, and are a Shared Wall. Tune on real Floor Plans. */
+export const NEIGHBOUR_DISTANCE = 18
+
+/** One Wall of a closed Room in plan coordinates, with its outward unit normal. */
+interface Face { wall: number; a: Point; b: Point; n: Point }
+
+const dot = (p: Point, q: Point) => p.x * q.x + p.y * q.y
+const plus = (p: Point, q: Point, k = 1): Point => ({ x: p.x + q.x * k, y: p.y + q.y * k })
+
+function faces(room: Room): Face[] {
+  const shape = planOutline(room)
+  if (!shape.closed) return []
+  const c = shape.corners
+  const next = (i: number) => c[(i + 1) % c.length]
+  // Anticlockwise outlines have the outside on their right; clockwise ones on their left.
+  const side = c.reduce((s, a, i) => s + a.x * next(i).y - next(i).x * a.y, 0) < 0 ? -1 : 1
+  return c.map((a, i) => {
+    const b = next(i), length = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    return { wall: i, a, b, n: { x: (side * (b.y - a.y)) / length, y: (-side * (b.x - a.x)) / length } }
+  })
+}
+
+/** How far Wall f sits outside neighbour Wall g, and the stretch along f where they overlap; null unless they face each other. */
+function facing(f: Face, g: Face) {
+  if (dot(f.n, g.n) > -0.999) return null
+  const t = { x: -f.n.y, y: f.n.x }
+  const [f0, f1] = [dot(f.a, t), dot(f.b, t)].sort((p, q) => p - q)
+  const [g0, g1] = [dot(g.a, t), dot(g.b, t)].sort((p, q) => p - q)
+  const from = Math.max(f0, g0), to = Math.min(f1, g1)
+  return to > from ? { gap: dot(plus(f.a, g.a, -1), g.n), from, to, t } : null
+}
+
+const neighbourFaces = (floor: Floor, room: Room) =>
+  floor.rooms.filter(r => r.id !== room.id).flatMap(other => faces(other).map(g => ({ other, g })))
+
+// ponytail: snaps along one axis only, to the best-matching pair of Walls; a Room dropped into a corner between two neighbours needs a second drag.
+function snap(floor: Floor, room: Room): Placement {
+  let best: { miss: number; shift: number; n: Point } | null = null
+  for (const f of faces(room)) {
+    for (const { other, g } of neighbourFaces(floor, room)) {
+      const m = facing(f, g)
+      if (!m || Math.abs(m.gap) > NEIGHBOUR_DISTANCE) continue
+      const thickness = room.wallThickness?.[f.wall] ?? other.wallThickness?.[g.wall] ?? SHARED_WALL
+      const miss = Math.abs(thickness - m.gap)
+      if (!best || miss < best.miss) best = { miss, shift: thickness - m.gap, n: g.n }
+    }
+  }
+  return best ? { ...room.placement, ...plus(room.placement, best.n, best.shift) } : room.placement
+}
+
+/** A Wall of a Room drawn as a physical wall: a band from the Wall to the neighbour's Wall (Shared) or to the outer face (External). */
+export interface PlanWall {
+  room: string
+  wall: number
+  kind: 'shared' | 'external'
+  thickness: number
+  band: Point[]
+}
+
+// ponytail: each Room Wall is wholly Shared (with its nearest facing neighbour) or wholly External, and a Shared Wall
+// is listed once from each side. Split Walls into stretches, and list each Shared Wall once, when Openings need it.
+export function floorWalls(floor: Floor): PlanWall[] {
+  return floor.rooms.flatMap(room => {
+    const fs = faces(room)
+    const shared = fs.map(f => {
+      let best: ReturnType<typeof facing> = null
+      for (const { g } of neighbourFaces(floor, room)) {
+        const m = facing(f, g)
+        if (m && m.gap > 0 && m.gap <= NEIGHBOUR_DISTANCE && (!best || m.gap < best.gap)) best = m
+      }
+      return best
+    })
+    const offset = fs.map((_, i) => (shared[i] ? 0 : room.wallThickness?.[i] ?? EXTERNAL_WALL))
+    // Outer face Corners: where each Wall's offset line meets the previous Wall's, so External Walls mitre.
+    const outer = fs.map((f, i) => {
+      const j = (i + fs.length - 1) % fs.length, e = fs[j]
+      const p = plus(e.a, e.n, offset[j]), q = plus(f.a, f.n, offset[i])
+      const d = plus(e.b, e.a, -1), t = plus(f.b, f.a, -1)
+      const cross = d.x * t.y - d.y * t.x
+      if (Math.abs(cross) < 1e-9) return q
+      return plus(p, d, ((q.x - p.x) * t.y - (q.y - p.y) * t.x) / cross)
+    })
+    return fs.map((f, i): PlanWall => {
+      const m = shared[i]
+      if (m) {
+        const at = (s: number) => plus(f.a, m.t, s - dot(f.a, m.t))
+        const band = [at(m.from), at(m.to), plus(at(m.to), f.n, m.gap), plus(at(m.from), f.n, m.gap)]
+        return { room: room.id, wall: i, kind: 'shared', thickness: round(m.gap), band: band.map(roundPoint) }
+      }
+      const band = [f.a, f.b, outer[(i + 1) % fs.length], outer[i]]
+      return { room: room.id, wall: i, kind: 'external', thickness: offset[i], band: band.map(roundPoint) }
+    })
+  })
+}
+
+/** Override one Wall's thickness. A Shared Wall is the gap between two Rooms, so this Room moves to make it that thick. */
+export function setWallThickness(house: House, roomId: string, wall: number, thickness: number): House {
+  const floor = floorOf(house, roomId)
+  const current = floorWalls(floor).find(w => w.room === roomId && w.wall === wall)
+  house = changeRoom(house, roomId, r => ({ ...r, wallThickness: { ...r.wallThickness, [wall]: thickness } }))
+  if (current?.kind !== 'shared') return house
+  const room = floor.rooms.find(r => r.id === roomId)!
+  const at = plus(room.placement, faces(room)[wall].n, current.thickness - thickness)
+  return changeRoom(house, roomId, r => ({ ...r, placement: { ...r.placement, x: round(at.x), y: round(at.y) } }))
 }

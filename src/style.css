@@ -45,3 +45,8 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .plan circle { fill: #c0392b; }
 .plan text { font-size: 14px; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
 .rotate { width: 100%; margin-top: .5rem; }
+.plan .wall { stroke: none; pointer-events: none; fill-opacity: 1; }
+.plan .wall.external { fill: #4a5568; }
+.plan .wall.shared { fill: #a0aec0; }
+.walls .kind { flex: 1; }
+.walls .thickness { flex: 0 0 5rem; }
