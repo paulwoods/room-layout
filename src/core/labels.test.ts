@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { addRoom, createHouse, planLabels, updateRoom, type Room } from './house'
 
-const room = (changes: Partial<Room>): Room => ({ id: 'r', name: 'Kitchen', walls: [], closure: 'open', ...changes })
+const room = (changes: Partial<Room>): Room => ({ id: 'r', name: 'Kitchen', walls: [], closure: 'open', placement: { x: 0, y: 0, rotation: 0 }, ...changes })
 
 test('a 120 × 60 rectangle has a floor area of 50 sq ft', () => {
   const walls = [120, 60, 120].map(length => ({ length, turn: 'left' as const }))
