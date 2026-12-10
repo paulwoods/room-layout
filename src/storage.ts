@@ -17,5 +17,11 @@ async function run<T>(mode: IDBTransactionMode, op: (store: IDBObjectStore) => I
   })
 }
 
-export const loadHouses = () => run<House[]>('readonly', s => s.getAll())
+// ponytail: Houses saved before Rooms existed have Floors without a rooms list; fill it in on load.
+// Replace with a versioned migration if the stored shape changes again.
+export const loadHouses = async () =>
+  (await run<House[]>('readonly', s => s.getAll())).map(h => ({
+    ...h,
+    floors: h.floors.map(f => ({ ...f, rooms: f.rooms ?? [] })),
+  }))
 export const saveHouse = (house: House) => run('readwrite', s => s.put(house))

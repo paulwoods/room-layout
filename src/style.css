@@ -1,5 +1,19 @@
 body { margin: 0; font: 18px/1.4 system-ui, sans-serif; }
 main { padding: 1rem; max-width: 40rem; margin: auto; }
-form { display: flex; gap: .5rem; }
+form { display: flex; gap: .5rem; margin: .5rem 0; }
 input, button { font: inherit; padding: .75rem; min-height: 48px; }
 input { flex: 1; min-width: 0; }
+input[aria-invalid="true"] { outline: 2px solid #c0392b; }
+.list, .walls { padding: 0; list-style: none; }
+.row { width: 100%; text-align: left; margin-bottom: .5rem; }
+.back { border: none; background: none; padding-left: 0; color: #1f3a5f; }
+.walls li { display: flex; gap: .5rem; margin-bottom: .5rem; align-items: center; }
+.walls .n { min-width: 1.5rem; color: #666; }
+.turn { min-width: 6.5rem; }
+.calculated { flex: 1; padding: .75rem; color: #555; font-style: italic; }
+.close { width: 100%; }
+.hint { color: #555; font-size: .9rem; }
+.outline { width: 100%; max-height: 45vh; }
+.outline polygon, .outline polyline { fill: #e8eef6; stroke: #1f3a5f; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.outline polyline { fill: none; }
+.outline circle { fill: #c0392b; }

@@ -33,7 +33,7 @@ The physical wall between a Room and the outside of the house, with a thickness 
 _Avoid_: Outer wall, exterior wall
 
 **Corner**:
-The point where two consecutive Walls of a Room meet, with an angle that is 90° unless measured otherwise.
+The point where two consecutive Walls of a Room meet, turning left or right by 90° unless an angle is measured; a reflex Corner (as in an L-shaped Room) turns the opposite way to the others.
 _Avoid_: Vertex, joint
 
 **Closure Gap**:
