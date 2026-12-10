@@ -3,6 +3,7 @@ body { margin: 0; font: 18px/1.4 system-ui, sans-serif; }
 main { padding: 1rem; max-width: 40rem; margin: auto; }
 form { display: flex; gap: .5rem; margin: .5rem 0; }
 input, button { font: inherit; padding: .75rem; min-height: 48px; }
+select { font: inherit; padding: .75rem; min-height: 48px; flex: 1; }
 input { flex: 1; min-width: 0; }
 input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .list, .walls { padding: 0; list-style: none; }
@@ -37,11 +38,14 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .file:focus-within { outline: 2px solid #1f3a5f; }
 .outline text { fill: #1f3a5f; stroke: #fff; paint-order: stroke; text-anchor: middle; dominant-baseline: middle; }
 .outline .room-label { font-weight: 600; }
-.ceiling { display: flex; align-items: center; gap: .5rem; }
+.ceiling, .reference-floor { display: flex; align-items: center; gap: .5rem; }
 .plan { display: block; width: 100%; height: 55vh; touch-action: none; border: 1px solid #ccd; background: #fafbfd; user-select: none; }
 .plan polygon, .plan polyline { fill: #e8eef6; fill-opacity: .85; stroke: #1f3a5f; stroke-width: 2; cursor: move; }
 .plan polyline { fill: none; }
 .plan .selected polygon, .plan .selected polyline { stroke: #c0392b; stroke-width: 3; }
+.plan .reference polygon, .plan .reference polyline { fill: #888; fill-opacity: .12; stroke: #888; stroke-width: 1.5; stroke-dasharray: 6 4; pointer-events: none; }
+.plan .reference polyline { fill: none; }
+.has-reference > g:not(.reference) polygon { fill-opacity: .5; }
 .plan circle { fill: #c0392b; }
 .plan text { font-size: 14px; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
 .rotate { width: 100%; margin-top: .5rem; }

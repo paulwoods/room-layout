@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { planOutline, type Floor, type Room } from './core/house'
+import type { Outline } from './core/room'
 
 interface Props {
   floor: Floor
+  /** Another Floor's Room outlines, drawn faintly underneath and never editable. */
+  reference: Outline[]
   onMove: (roomId: string, x: number, y: number) => void
   onRotate: (roomId: string) => void
 }
@@ -14,7 +17,7 @@ type Gesture = { kind: 'pan' } | { kind: 'room'; id: string; start: { x: number;
 const moved = (room: Room, dx: number, dy: number): Room => ({ ...room, placement: { ...room.placement, x: room.placement.x + dx, y: room.placement.y + dy } })
 
 /** The Floor Plan: drag Rooms, drag the background to pan, pinch or wheel to zoom. */
-export function FloorPlan({ floor, onMove, onRotate }: Props) {
+export function FloorPlan({ floor, reference, onMove, onRotate }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [view, setView] = useState<View>({ tx: 0, ty: 0, k: 1 })
   const [selected, setSelected] = useState<string | null>(null)
@@ -25,7 +28,7 @@ export function FloorPlan({ floor, onMove, onRotate }: Props) {
   // Fit every Room (and the origin) on screen when the Floor Plan opens.
   useLayoutEffect(() => {
     const rect = svg.current!.getBoundingClientRect()
-    const corners = floor.rooms.flatMap(r => planOutline(r).corners).concat({ x: 0, y: 0 })
+    const corners = floor.rooms.flatMap(r => planOutline(r).corners).concat(reference.flatMap(o => o.corners), { x: 0, y: 0 })
     const xs = corners.map(c => c.x), ys = corners.map(c => c.y)
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
     const k = Math.min(rect.width / Math.max(maxX - minX, 120), rect.height / Math.max(maxY - minY, 120)) * 0.8
@@ -101,7 +104,13 @@ export function FloorPlan({ floor, onMove, onRotate }: Props) {
 
   return (
     <>
-      <svg ref={svg} className="plan" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`${floor.name} Floor Plan`}>
+      <svg ref={svg} className={reference.length ? 'plan has-reference' : 'plan'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`${floor.name} Floor Plan`}>
+        <g className="reference">
+          {reference.map((shape, i) => {
+            const d = shape.corners.map(c => screen(c.x, c.y)).map(p => `${p.x},${p.y}`).join(' ')
+            return shape.closed ? <polygon key={i} points={d} /> : <polyline key={i} points={d} />
+          })}
+        </g>
         {floor.rooms.map(room => {
           const shape = planOutline(drag?.id === room.id ? moved(room, drag.dx, drag.dy) : room)
           const points = shape.corners.map(c => screen(c.x, c.y))

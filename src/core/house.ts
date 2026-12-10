@@ -136,6 +136,11 @@ export function planOutline(room: Room): Outline {
   }) }
 }
 
+/** A reference Floor's Room outlines, drawn faintly under another Floor: every Floor shares one origin, so they need no offset. */
+export function referenceOutlines(house: House, floorId: string): Outline[] {
+  return house.floors.find(f => f.id === floorId)?.rooms.map(planOutline) ?? []
+}
+
 /** Rotate a point anticlockwise about the origin by a multiple of 90°, exactly, without trig. */
 function quarterTurn(p: Point, rotation: Placement['rotation']): Point {
   if (rotation === 90) return { x: -p.y, y: p.x }
