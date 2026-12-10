@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, moveRoom, planOutline, renameFloor, rotateRoom, updateRoom } from './house'
+import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, moveRoom, planOutline, referenceOutlines, renameFloor, rotateRoom, updateRoom } from './house'
 
 test('a new House starts with one Floor', () => {
   const house = createHouse('12 Elm St')
@@ -92,4 +92,14 @@ test('rotating a Room turns it 90° anticlockwise about its first Corner, back t
   house = rotateRoom(house, id)
   expect(kitchen().placement.rotation).toBe(0)
   expect(planOutline(kitchen()).corners).toEqual([{ x: 10, y: 20 }, { x: 130, y: 20 }, { x: 130, y: 80 }, { x: 10, y: 80 }])
+})
+
+test("a reference Floor's Rooms are drawn on the shared origin, where they sit on their own Floor Plan", () => {
+  let house = addFloor(houseWithKitchen(), 'First')
+  const [ground, first] = house.floors
+  house = moveRoom(house, ground.rooms[0].id, 10, 20)
+  house = rotateRoom(house, ground.rooms[0].id)
+  house = addRoom(house, first.id, 'Landing')
+  expect(referenceOutlines(house, ground.id).map(o => o.corners)).toEqual([[{ x: 10, y: 20 }, { x: 10, y: 140 }, { x: -50, y: 140 }, { x: -50, y: 20 }]])
+  expect(referenceOutlines(house, 'no such Floor')).toEqual([])
 })

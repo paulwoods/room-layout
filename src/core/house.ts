@@ -52,6 +52,10 @@ export function updateRoom(house: House, roomId: string, changes: Partial<Pick<R
   return changeRoom(house, roomId, r => ({ ...r, ...changes }))
 }
 
+export function deleteRoom(house: House, roomId: string): House {
+  return { ...house, floors: house.floors.map(f => ({ ...f, rooms: f.rooms.filter(r => r.id !== roomId) })) }
+}
+
 export function addFloor(house: House, name: string): House {
   return { ...house, floors: [...house.floors, { id: crypto.randomUUID(), name, rooms: [] }] }
 }
@@ -141,6 +145,11 @@ export function planOutline(room: Room): Outline {
     const r = quarterTurn(c, rotation)
     return { x: round(r.x + x), y: round(r.y + y) }
   }) }
+}
+
+/** A reference Floor's Room outlines, drawn faintly under another Floor: every Floor shares one origin, so they need no offset. */
+export function referenceOutlines(house: House, floorId: string): Outline[] {
+  return house.floors.find(f => f.id === floorId)?.rooms.map(planOutline) ?? []
 }
 
 /** Rotate a point anticlockwise about the origin by a multiple of 90°, exactly, without trig. */
