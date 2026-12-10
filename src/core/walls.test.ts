@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addRoom, createHouse, floorWalls, moveRoom, setWallThickness, updateRoom, type House } from './house'
+import { addRoom, createHouse, deleteWall, floorWalls, insertWall, moveRoom, putOpening, SHARED_WALL_MAX, setWallThickness, updateRoom, type House } from './house'
 
 const rectangle = (width: number, depth: number) => [width, depth, width].map(length => ({ length, turn: 'left' as const }))
 
@@ -45,9 +45,10 @@ test('a lone Room has only External Walls, each with a 6.5" outer face', () => {
 test('facing Walls of snapped Rooms are a Shared Wall; every other Wall is External', () => {
   let { house, kitchen, hall } = kitchenAndHall()
   house = moveRoom(house, hall, 125, 10)
-  expect(walls(house, kitchen).map(w => w.kind)).toEqual(['external', 'shared', 'external', 'external'])
-  expect(walls(house, hall).map(w => w.kind)).toEqual(['external', 'external', 'external', 'shared'])
-  const shared = walls(house, kitchen)[1]
+  // The Hall starts 10" up the Kitchen's east Wall, so the Walls' unshared ends stay External.
+  expect(walls(house, kitchen).map(w => [w.wall, w.kind])).toEqual([[0, 'external'], [1, 'external'], [1, 'shared'], [2, 'external'], [3, 'external']])
+  expect(walls(house, hall).map(w => [w.wall, w.kind])).toEqual([[0, 'external'], [1, 'external'], [2, 'external'], [3, 'external'], [3, 'shared']])
+  const shared = walls(house, kitchen)[2]
   expect(shared.thickness).toBe(4.5)
   // The Shared Wall fills the gap between the two Rooms, where they overlap.
   expect(shared.band).toEqual([{ x: 120, y: 10 }, { x: 120, y: 60 }, { x: 124.5, y: 60 }, { x: 124.5, y: 10 }])
@@ -64,8 +65,62 @@ test('overriding one External Wall thickens just that wall', () => {
 
 test('overriding a Shared Wall moves the Room so the wall is that thick, and later drops snap to it', () => {
   let { house, kitchen, hall } = kitchenAndHall()
-  house = setWallThickness(moveRoom(house, hall, 125, 10), hall, 3, 8)
+  house = setWallThickness(moveRoom(house, hall, 125, 10), hall, 3, 8, 'shared')
   expect(room(house, hall).placement).toEqual({ x: 128, y: 10, rotation: 0 })
-  expect(walls(house, kitchen)[1].thickness).toBe(8)
+  expect(walls(house, kitchen).find(w => w.kind === 'shared')!.thickness).toBe(8)
   expect(room(moveRoom(house, hall, 130, 20), hall).placement).toEqual({ x: 128, y: 20, rotation: 0 })
+})
+
+/** Put a Room at an exact placement, without snapping. */
+const place = (house: House, id: string, x: number, y: number): House => ({
+  ...house,
+  floors: house.floors.map(f => ({ ...f, rooms: f.rooms.map(r => (r.id === id ? { ...r, placement: { ...r.placement, x, y } } : r)) })),
+})
+
+test('a 120" Wall facing a 60" neighbour is a Shared Wall over the overlap and an External Wall over the rest', () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  // The Hall sits 4.5" south of the Kitchen's 120" south Wall, under its western half.
+  house = moveRoom(house, hall, 0, -63)
+  expect(room(house, hall).placement).toEqual({ x: 0, y: -64.5, rotation: 0 })
+  const south = walls(house, kitchen).filter(w => w.wall === 0)
+  expect(south).toEqual([
+    { room: kitchen, wall: 0, kind: 'shared', thickness: 4.5, band: [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: -4.5 }, { x: 0, y: -4.5 }] },
+    { room: kitchen, wall: 0, kind: 'external', thickness: 6.5, band: [{ x: 60, y: 0 }, { x: 120, y: 0 }, { x: 126.5, y: -6.5 }, { x: 60, y: -6.5 }] },
+  ])
+  // The west Wall's outer face stops square at the Shared Wall instead of mitring into it.
+  expect(walls(house, kitchen).find(w => w.wall === 3)!.band).toEqual([{ x: 0, y: 60 }, { x: 0, y: 0 }, { x: -6.5, y: 0 }, { x: -6.5, y: 66.5 }])
+  expect(walls(house, hall).find(w => w.wall === 2)!.kind).toBe('shared')
+})
+
+test(`facing Walls up to ${SHARED_WALL_MAX}" apart are a Shared Wall; further apart, each is an External Wall`, () => {
+  const { house, kitchen, hall } = kitchenAndHall()
+  const at12 = place(house, hall, 132, 0)
+  expect(walls(at12, kitchen)[1]).toMatchObject({ kind: 'shared', thickness: 12 })
+  const at15 = place(house, hall, 135, 0)
+  expect(walls(at15, kitchen)[1]).toMatchObject({ kind: 'external', thickness: 6.5 })
+  expect(walls(at15, hall).map(w => w.kind)).toEqual(Array(4).fill('external'))
+})
+
+test('inserting a Wall keeps Openings and thickness overrides on the Walls they were on', () => {
+  let { house, kitchen } = kitchenAndHall()
+  house = setWallThickness(setWallThickness(house, kitchen, 1, 10), kitchen, 3, 8)
+  house = putOpening(putOpening(house, { id: 'a', kind: 'door', room: kitchen, wall: 1, offset: 5, width: 30 }),
+    { id: 'b', kind: 'window', room: kitchen, wall: 3, offset: 5, width: 20 })
+  house = insertWall(house, kitchen, 1, { length: 30, turn: 'left' })
+  expect(room(house, kitchen).walls.map(w => w.length)).toEqual([120, 30, 60, 120])
+  expect(room(house, kitchen).wallThickness).toEqual({ 2: 10, 4: 8 })
+  expect(house.floors[0].openings!.map(o => [o.id, o.wall])).toEqual([['a', 2], ['b', 4]])
+})
+
+test("deleting a Wall deletes its Openings and override, and moves the later Walls' ones down", () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  house = setWallThickness(setWallThickness(house, kitchen, 1, 10), kitchen, 3, 8)
+  house = putOpening(putOpening(putOpening(house, { id: 'a', kind: 'door', room: kitchen, wall: 1, offset: 5, width: 30 }),
+    { id: 'b', kind: 'window', room: kitchen, wall: 3, offset: 5, width: 20 }),
+    { id: 'c', kind: 'window', room: hall, wall: 1, offset: 5, width: 20 })
+  house = deleteWall(house, kitchen, 1)
+  expect(room(house, kitchen)).toMatchObject({ walls: [{ length: 120 }, { length: 120 }], closure: 'calculated', wallThickness: { 2: 8 } })
+  expect(house.floors[0].openings!.map(o => [o.id, o.wall])).toEqual([['b', 2], ['c', 1]])
+  // Too few Walls left to close: the Room reopens.
+  expect(room(deleteWall(house, kitchen, 0), kitchen).closure).toBe('open')
 })

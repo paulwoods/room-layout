@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { floorWalls, planOutline, type Floor, type Room } from './core/house'
+import { floorWalls, planOutline, type Floor, type PlanWall, type Room } from './core/house'
 import { floorPlanBody } from './core/planSvg'
 import { parseMeasurement } from './core/measurement'
-import type { Outline } from './core/room'
+import { bounds, type Outline, type Point } from './core/room'
 
 interface Props {
   floor: Floor
@@ -10,12 +10,12 @@ interface Props {
   reference: Outline[]
   onMove: (roomId: string, x: number, y: number) => void
   onRotate: (roomId: string) => void
-  onWallThickness: (roomId: string, wall: number, thickness: number) => void
+  onWallThickness: (roomId: string, wall: number, thickness: number, kind: PlanWall['kind']) => void
 }
 
 /** Screen pixels from plan inches: screen = t + plan * k, with plan y flipped (plan y points up). */
 interface View { tx: number; ty: number; k: number }
-type Gesture = { kind: 'pan' } | { kind: 'room'; id: string; start: { x: number; y: number } } | { kind: 'pinch' }
+type Gesture = { kind: 'pan' } | { kind: 'room'; id: string; start: Point } | { kind: 'pinch' }
 
 const moved = (room: Room, dx: number, dy: number): Room => ({ ...room, placement: { ...room.placement, x: room.placement.x + dx, y: room.placement.y + dy } })
 
@@ -25,20 +25,19 @@ export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness 
   const [view, setView] = useState<View>({ tx: 0, ty: 0, k: 1 })
   const [selected, setSelected] = useState<string | null>(null)
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null)
-  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const pointers = useRef(new Map<number, Point>())
   const gesture = useRef<Gesture | null>(null)
 
   // Fit every Room (and the origin) on screen when the Floor Plan opens.
   useLayoutEffect(() => {
     const rect = svg.current!.getBoundingClientRect()
     const corners = floor.rooms.flatMap(r => planOutline(r).corners).concat(reference.flatMap(o => o.corners), { x: 0, y: 0 })
-    const xs = corners.map(c => c.x), ys = corners.map(c => c.y)
-    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
+    const { minX, maxX, minY, maxY } = bounds(corners)
     const k = Math.min(rect.width / Math.max(maxX - minX, 120), rect.height / Math.max(maxY - minY, 120)) * 0.8
     setView({ k, tx: rect.width / 2 - ((minX + maxX) / 2) * k, ty: rect.height / 2 + ((minY + maxY) / 2) * k })
   }, [])
 
-  const zoomAt = (p: { x: number; y: number }, f: number) =>
+  const zoomAt = (p: Point, f: number) =>
     setView(v => ({ k: v.k * f, tx: p.x - (p.x - v.tx) * f, ty: p.y - (p.y - v.ty) * f }))
 
   // React's wheel listener is passive, so attach one that can stop the page scrolling.
@@ -116,8 +115,8 @@ export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness 
         <>
           <button className="rotate" onClick={() => onRotate(selectedRoom.id)}>⟲ Rotate {selectedRoom.name} 90°</button>
           <ol className="walls">
-            {walls.filter(w => w.room === selectedRoom.id).map(w => (
-              <li key={`${selectedRoom.id}-${w.wall}-${w.kind}-${w.thickness}`}>
+            {walls.filter(w => w.room === selectedRoom.id).map((w, i) => (
+              <li key={`${selectedRoom.id}-${i}-${w.wall}-${w.kind}-${w.thickness}`}>
                 <span className="n">{w.wall + 1}</span>
                 <span className="kind">{w.kind === 'shared' ? 'Shared Wall' : 'External Wall'}</span>
                 <input
@@ -128,7 +127,7 @@ export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness 
                   onBlur={e => {
                     const thickness = parseMeasurement(e.target.value)
                     e.target.setAttribute('aria-invalid', String(thickness === null))
-                    if (thickness !== null && thickness !== w.thickness) onWallThickness(selectedRoom.id, w.wall, thickness)
+                    if (thickness !== null && thickness !== w.thickness) onWallThickness(selectedRoom.id, w.wall, thickness, w.kind)
                   }}
                 />
               </li>

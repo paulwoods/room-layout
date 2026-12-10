@@ -67,7 +67,8 @@ test('a Shared Wall is drawn once, and each External Wall on its own layer', () 
   // The Shared Wall fills the 4.5" gap where the Kitchen and Hall overlap, y 10 to 60.
   const xs = dxf.on('SHARED-WALLS')[0].points.map(p => p.x), ys = dxf.on('SHARED-WALLS')[0].points.map(p => p.y)
   expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([120, 124.5, 10, 60])
-  expect(dxf.on('EXTERNAL-WALLS')).toHaveLength(6)
+  // Three whole External Walls each, plus the unshared ends of the Kitchen's east Wall and the Hall's west Wall.
+  expect(dxf.on('EXTERNAL-WALLS')).toHaveLength(8)
 })
 
 test('a Door in a Shared Wall appears once, across the wall, with its width labelled', () => {

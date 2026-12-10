@@ -17,8 +17,8 @@ export function App() {
 
   useEffect(() => { loadHouses().then(setHouses) }, [])
 
-  async function updateHouse(house: House) {
-    setHistory(h => h && record(h, house))
+  async function updateHouse(house: House, editing?: string) {
+    setHistory(h => h && record(h, house, editing))
     setHouses(hs => hs.map(h => (h.id === house.id ? house : h)))
     await saveHouse(house)
   }

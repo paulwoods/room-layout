@@ -17,9 +17,11 @@ const room = (id: string, name: string, x: number, y: number): Room => ({
 })
 
 const floor: Floor = { id: 'g', name: 'Ground', rooms: [room('k', 'Kitchen', 0, 0), room('d', 'Dining & Sitting', 0, 64.5)] }
+const svg = (f: Floor) => floorPlanSvg(f).svg
+const texts = (f: Floor, cls: string) => parse(svg(f)).filter(e => e.name === 'text' && e.attrs.class === cls)
 
 test('the Floor Plan SVG draws each Room outline in plan inches, with plan y pointing up', () => {
-  const outlines = parse(floorPlanSvg(floor)).filter(e => e.name === 'polygon' && e.attrs.class === 'room')
+  const outlines = parse(svg(floor)).filter(e => e.name === 'polygon' && e.attrs.class === 'room')
   expect(outlines.map(e => e.attrs.points)).toEqual([
     '0,0 120,0 120,-60 0,-60',
     '0,-64.5 120,-64.5 120,-124.5 0,-124.5',
@@ -27,22 +29,45 @@ test('the Floor Plan SVG draws each Room outline in plan inches, with plan y poi
 })
 
 test('the Floor Plan SVG labels each Room with its name at its centre', () => {
-  const labels = parse(floorPlanSvg(floor)).filter(e => e.name === 'text')
-  expect(labels.map(e => [e.text, e.attrs.x, e.attrs.y])).toEqual([
+  expect(texts(floor, 'name').map(e => [e.text, e.attrs.x, e.attrs.y])).toEqual([
     ['Kitchen', '60', '-30'],
     ['Dining &amp; Sitting', '60', '-94.5'],
   ])
 })
 
+test('the Floor Plan SVG labels each Room with its floor area and ceiling height under its name', () => {
+  const f: Floor = { ...floor, rooms: [{ ...room('k', 'Kitchen', 0, 0), ceilingHeight: 96 }] }
+  expect(texts(f, 'area').map(e => e.text)).toEqual(['50.0 sq ft'])
+  expect(texts(f, 'ceiling').map(e => e.text)).toEqual(['Ceiling 96.0″'])
+  const [name, area, ceiling] = ['name', 'area', 'ceiling'].map(c => Number(texts(f, c)[0].attrs.y))
+  expect(name < area && area < ceiling).toBe(true)
+})
+
+test("the Floor Plan SVG labels each Wall's length by its midpoint, just inside the Room, turned with the Room and kept upright", () => {
+  const turned: Floor = { ...floor, rooms: [{ ...room('k', 'Kitchen', 0, 0), placement: { x: 0, y: 0, rotation: 90 } }] }
+  // Turned 90°, the Kitchen spans x -60 to 0 and y 0 to 120; each label sits 2.6" (0.6 of the 4.4" font) in from its Wall.
+  expect(texts(turned, 'length').map(e => [e.text, e.attrs.transform])).toEqual([
+    ['120.0″', 'translate(-2.6 -60) rotate(-90)'],
+    ['60.0″', 'translate(-30 -117.4) rotate(0)'],
+    ['120.0″', 'translate(-57.4 -60) rotate(-90)'],
+    ['60.0″', 'translate(-30 -2.6) rotate(0)'],
+  ])
+})
+
 test('the Floor Plan SVG labels each Opening with its width', () => {
   const withDoor: Floor = { ...floor, openings: [{ id: 'o', kind: 'door', room: 'k', wall: 0, offset: 10, width: 30 }] }
-  const labels = parse(floorPlanSvg(withDoor)).filter(e => e.name === 'text').map(e => e.text)
-  expect(labels).toEqual(['30.0″', 'Kitchen', 'Dining &amp; Sitting'])
+  expect(texts(withDoor, 'width').map(e => e.text)).toEqual(['30.0″'])
+})
+
+test('the SVG file is sized at 1:48, and says so', () => {
+  const { svg, width, height } = floorPlanSvg(floor)
+  expect(svg).toContain(`width="${width}in" height="${height}in"`)
+  expect(width).toBeGreaterThan(120 / 48)
 })
 
 test('an open Room is drawn as an unfilled line, never with two fills', () => {
   const open: Floor = { id: 'g', name: 'Ground', rooms: [{ ...room('k', 'Kitchen', 0, 0), closure: 'open' }] }
-  const svg = floorPlanSvg(open)
-  expect(svg).toContain('<polyline class="room" fill="none"')
-  expect(svg).not.toMatch(/fill="[^"]*"[^>]* fill=/)
+  const s = svg(open)
+  expect(s).toContain('<polyline class="room" fill="none"')
+  expect(s).not.toMatch(/fill="[^"]*"[^>]* fill=/)
 })

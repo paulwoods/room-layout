@@ -15,3 +15,6 @@ export function parseAngle(text: string): number | null {
   const degrees = parseMeasurement(text)
   return degrees !== null && degrees < 180 ? degrees : null
 }
+
+/** A length for display: decimal inches to a tenth, with the inch mark (DXF passes '"', as R12 text is ASCII). */
+export const inches = (n: number, mark = '″') => `${n.toFixed(1)}${mark}`

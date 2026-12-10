@@ -1,17 +1,17 @@
 import type { Opening, PlanLabels } from './core/house'
-import type { Outline } from './core/room'
-
-const inches = (n: number) => `${n.toFixed(1)}″`
+import { inches } from './core/measurement'
+import { OPENING_COLOURS } from './core/planSvg'
+import { bounds, type Outline } from './core/room'
 
 /** The Room outline and its plan labels, scaled to fit. Plan y points up; SVG y points down, so y is negated. */
 export function OutlineDrawing({ outline, labels, openings }: { outline: Outline; labels: PlanLabels; openings: Opening[] }) {
   const points = outline.corners.map(c => ({ x: c.x, y: -c.y }))
-  const xs = points.map(p => p.x), ys = points.map(p => p.y)
+  const b = bounds(points)
   // Text scales with the Room so it reads the same on any size of Room.
-  const font = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 60) / 18
+  const font = Math.max(b.maxX - b.minX, b.maxY - b.minY, 60) / 18
   const pad = font * 2
-  const minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad
-  const width = Math.max(...xs) - minX + pad, height = Math.max(...ys) - minY + pad
+  const minX = b.minX - pad, minY = b.minY - pad
+  const width = b.maxX - minX + pad, height = b.maxY - minY + pad
   const d = points.map(p => `${p.x},${p.y}`).join(' ')
   const centre = [labels.name, labels.area !== null && `${labels.area.toFixed(1)} sq ft`, labels.ceilingHeight && `Ceiling ${inches(labels.ceilingHeight)}`].filter(Boolean)
   return (
@@ -25,7 +25,7 @@ export function OutlineDrawing({ outline, labels, openings }: { outline: Outline
         const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
         const at = (s: number) => ({ x: a.x + ((b.x - a.x) * s) / length, y: a.y + ((b.y - a.y) * s) / length })
         const p = at(o.offset), q = at(o.offset + o.width)
-        return <line key={o.id} className={`opening ${o.kind}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} strokeWidth={font / 2} />
+        return <line key={o.id} className="opening" stroke={OPENING_COLOURS[o.kind].stroke} x1={p.x} y1={p.y} x2={q.x} y2={q.y} strokeWidth={font / 2} />
       })}
       <g fontSize={font} strokeWidth={font / 4}>
         {labels.walls.map((w, i) => (

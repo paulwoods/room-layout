@@ -1,40 +1,61 @@
 // The Floor Plan drawing as SVG markup: drawn once here, shown on screen by FloorPlan.tsx and exported as a file.
-import { floorOpenings, floorWalls, planOutline, type Floor } from './house'
-import type { Outline, Point } from './room'
+import { floorOpenings, floorWalls, planLabels, planOutline, toPlan, upright, type Floor, type Opening } from './house'
+import { inches } from './measurement'
+import { bounds, type Outline, type Point } from './room'
+
+/** Door and Window colours, for the Floor Plan and the Room outline alike. */
+export const OPENING_COLOURS: Record<Opening['kind'], { fill: string; stroke: string }> = {
+  door: { fill: '#fbd38d', stroke: '#b7791f' },
+  window: { fill: '#bee3f8', stroke: '#2b6cb0' },
+}
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const r = (n: number) => Math.round(n * 10) / 10 || 0
 /** Plan y points up; SVG y points down, so y is negated. */
 const pts = (ps: Point[]) => ps.map(p => `${p.x},${-p.y || 0}`).join(' ')
 const shape = (o: Outline, attrs: string) => `<${o.closed ? 'polygon' : 'polyline'} ${attrs} points="${pts(o.corners)}"/>`
+/** Text at a plan point, turned by an upright plan angle, with a white halo so it reads over the walls. */
+const label = (cls: string, text: string, at: Point, size: number, angle?: number) =>
+  `<text class="${cls}" ${angle !== undefined ? `transform="translate(${at.x} ${-at.y || 0}) rotate(${-angle || 0})"` : `x="${at.x}" y="${-at.y || 0}"`} font-size="${r(size)}" fill="#1a202c" stroke="#fff" stroke-width="${r(size / 5)}" paint-order="stroke">${escape(text)}</text>`
 
 /** Everything the Floor Plan draws, in plan inches, plus the box around it. */
 function draw(floor: Floor, reference: Outline[], selected?: string) {
   const walls = floorWalls(floor), openings = floorOpenings(floor), outlines = floor.rooms.map(planOutline)
-  const all = [...walls.flatMap(w => w.band), ...outlines.flatMap(o => o.corners), ...reference.flatMap(o => o.corners), { x: 0, y: 0 }]
-  const xs = all.map(p => p.x), ys = all.map(p => -p.y)
-  const box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }
+  const b = bounds([...walls.flatMap(w => w.band), ...outlines.flatMap(o => o.corners), ...reference.flatMap(o => o.corners), { x: 0, y: 0 }])
+  const box = { x: b.minX, y: -b.maxY, w: b.maxX - b.minX, h: b.maxY - b.minY }
   // Text scales with the Floor, so it reads the same on any size of House.
   const font = Math.round(Math.max(box.w, box.h, 120) / 3) / 10
   const body = [
     reference.length ? `<g class="reference" fill="#888" fill-opacity=".12" stroke="#888" stroke-dasharray="${font / 2} ${font / 4}">${reference.map(o => shape(o, '')).join('')}</g>` : '',
     ...walls.map(w => `<polygon class="wall ${w.kind}" fill="${w.kind === 'external' ? '#4a5568' : '#a0aec0'}" points="${pts(w.band)}"/>`),
-    ...openings.map(o => [
-      `<g class="opening ${o.kind}" fill="${o.kind === 'door' ? '#fbd38d' : '#bee3f8'}" stroke="${o.kind === 'door' ? '#b7791f' : '#2b6cb0'}">`,
-      `<polygon points="${pts(o.band)}"/>`,
-      `<text transform="translate(${o.at.x} ${-o.at.y || 0}) rotate(${-o.angle || 0})" font-size="${Math.round(font * 8) / 10}" fill="#1a202c" stroke="#fff" stroke-width="${font / 5}" paint-order="stroke">${o.width.toFixed(1)}″</text>`,
-      '</g>',
-    ].join('')),
     ...floor.rooms.map((room, i) => {
-      const o = outlines[i]
-      const c = o.corners.reduce((s, p) => ({ x: s.x + p.x / o.corners.length, y: s.y + p.y / o.corners.length }), { x: 0, y: 0 })
+      const o = outlines[i], labels = planLabels(room), at = toPlan(room, labels.at)
+      const below = (lines: number) => ({ x: at.x, y: r(at.y - lines * font * 1.1) })
       return [
         `<g data-room="${escape(room.id)}"${room.id === selected ? ' class="selected"' : ''}>`,
         shape(o, `class="room" fill="${o.closed ? '#e8eef6' : 'none'}" fill-opacity=".85" stroke="#1f3a5f"`),
         o.corners[0] ? `<circle cx="${o.corners[0].x}" cy="${-o.corners[0].y || 0}" r="${font / 4}" fill="#c0392b"/>` : '',
-        `<text x="${Math.round(c.x * 10) / 10}" y="${-Math.round(c.y * 10) / 10 || 0}" font-size="${font}">${escape(room.name)}</text>`,
+        // Placed as in the DXF: the name at the Room's centre, area and ceiling height below it.
+        label('name', room.name, at, font),
+        labels.area === null ? '' : label('area', `${labels.area.toFixed(1)} sq ft`, below(1), font * 0.8),
+        labels.ceilingHeight === undefined ? '' : label('ceiling', `Ceiling ${inches(labels.ceilingHeight)}`, below(labels.area === null ? 1 : 2), font * 0.8),
+        ...labels.walls.map(w => {
+          // Just inside the Room, off the wall band: stepped from the Wall's midpoint towards the Room's centre.
+          // ponytail: the centre can sit outside a strongly concave Room, putting a label outside; fine until it bites.
+          const p = toPlan(room, w.at), angle = upright(w.angle + room.placement.rotation), rad = (angle * Math.PI) / 180
+          const n = { x: -Math.sin(rad), y: Math.cos(rad) }, step = (Math.sign(n.x * (at.x - p.x) + n.y * (at.y - p.y)) || 1) * font * 0.6
+          return label('length', inches(w.length), { x: r(p.x + n.x * step), y: r(p.y + n.y * step) }, font * 0.8, angle)
+        }),
         '</g>',
       ].join('')
     }),
+    // Openings last, so their widths sit over the Room fills.
+    ...openings.map(o => [
+      `<g class="opening ${o.kind}" fill="${OPENING_COLOURS[o.kind].fill}" stroke="${OPENING_COLOURS[o.kind].stroke}">`,
+      `<polygon points="${pts(o.band)}"/>`,
+      label('width', inches(o.width), o.at, font * 0.8, o.angle),
+      '</g>',
+    ].join('')),
   ]
   return { box, font, body: body.join('\n') }
 }
@@ -43,17 +64,19 @@ function draw(floor: Floor, reference: Outline[], selected?: string) {
 export const floorPlanBody = (floor: Floor, reference: Outline[], selected?: string) => draw(floor, reference, selected).body
 
 /**
- * The Floor Plan as a standalone SVG file, at 1:48 (¼″ to the foot) so it opens in a browser or Inkscape and prints readably.
- * Styles are attributes, not CSS, so every viewer draws it the same.
+ * The Floor Plan as a standalone SVG file, at 1:48 (¼″ to the foot) so it opens in a browser or Inkscape and prints readably,
+ * with its printed width and height in inches. Styles are attributes, not CSS, so every viewer draws it the same.
  */
-export function floorPlanSvg(floor: Floor): string {
+export function floorPlanSvg(floor: Floor): { svg: string; width: number; height: number } {
   const { box, font, body } = draw(floor, [])
   const pad = font * 3
   const x = box.x - pad, y = box.y - pad, w = box.w + pad * 2, h = box.h + pad * 2
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${(w / 48).toFixed(2)}in" height="${(h / 48).toFixed(2)}in" viewBox="${x} ${y} ${w} ${h}" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" stroke-width="${font / 8}">
+  const width = Math.round(w / 48 * 100) / 100, height = Math.round(h / 48 * 100) / 100
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${width}in" height="${height}in" viewBox="${x} ${y} ${w} ${h}" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" stroke-width="${font / 8}">
 <title>${escape(floor.name)} Floor Plan</title>
 ${body}
 </svg>
 `
+  return { svg, width, height }
 }

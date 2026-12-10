@@ -1,5 +1,5 @@
 import { createContext, useContext, useRef, useState, type FormEvent } from 'react'
-import { planLabels, type Opening, type Room } from './core/house'
+import { planLabels, type Opening, type Room, type RoomOpening } from './core/house'
 import { parseAngle, parseMeasurement } from './core/measurement'
 import { CLOSURE_GAP_LIMIT, outline, type Closure, type Wall } from './core/room'
 import { OutlineDrawing } from './OutlineDrawing'
@@ -7,18 +7,26 @@ import { OutlineDrawing } from './OutlineDrawing'
 /** Bumped on every undo or redo; keys the uncontrolled inputs so they show the restored Room. */
 export const Rewinds = createContext(0)
 
+// Counts focuses, so each visit to a field is its own undo step however many keystrokes it takes.
+let focuses = 0
+/** Props for a typed-in field: its changes carry an `editing` key that stays the same until it loses focus. */
+const oneUndoStep = { onFocus: () => { focuses++ } }
+const editing = (field: string) => `${field}:${focuses}`
+
 interface Props {
   room: Room
-  onRoomChange: (changes: Partial<Pick<Room, 'walls' | 'closure' | 'ceilingHeight'>>) => void
+  onRoomChange: (changes: Partial<Pick<Room, 'walls' | 'closure' | 'ceilingHeight'>>, editing?: string) => void
+  onInsertWall: (at: number, wall: Wall) => void
+  onDeleteWall: (i: number) => void
   /** This Room's Openings, measured from its side, including those entered from the other side of a Shared Wall. */
-  openings: (Opening & { overflows: boolean })[]
-  onOpening: (opening: Opening) => void
+  openings: RoomOpening[]
+  onOpening: (opening: Opening, editing?: string) => void
   onDeleteOpening: (id: string) => void
   back: string
   onBack: () => void
 }
 
-export function RoomView({ room, onRoomChange, openings, onOpening, onDeleteOpening, back, onBack }: Props) {
+export function RoomView({ room, onRoomChange, onInsertWall, onDeleteWall, openings, onOpening, onDeleteOpening, back, onBack }: Props) {
   const [next, setNext] = useState('')
   const [insertAfter, setInsertAfter] = useState<number | null>(null)
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
@@ -31,13 +39,11 @@ export function RoomView({ room, onRoomChange, openings, onOpening, onDeleteOpen
   const end = shape.corners[shape.corners.length - 1]
   const backAtStart = walls.length > 0 && end.x === 0 && end.y === 0
 
-  const change = (newWalls: Wall[], newClosure: Closure = closure) => onRoomChange({ walls: newWalls, closure: newClosure })
-  const replace = (i: number, wall: Wall) => change(walls.map((w, j) => (j === i ? wall : w)))
+  const close = (to: Closure) => onRoomChange({ closure: to })
+  const replace = (i: number, wall: Wall, field?: string) => onRoomChange({ walls: walls.map((w, j) => (j === i ? wall : w)) }, field && editing(field))
 
   function remove(i: number) {
-    const left = walls.filter((_, j) => j !== i)
-    const stillCloses = (closure === 'calculated' && left.length >= 2) || (closure === 'measured' && left.length >= 3)
-    change(left, stillCloses ? closure : 'open')
+    onDeleteWall(i)
     setInsertAfter(null)
     setRowsKey(k => k + 1)
   }
@@ -46,7 +52,7 @@ export function RoomView({ room, onRoomChange, openings, onOpening, onDeleteOpen
     event.preventDefault()
     if (nextLength === null) return
     const at = insertAfter === null ? walls.length : insertAfter + 1
-    change([...walls.slice(0, at), { length: nextLength, turn: 'left' }, ...walls.slice(at)])
+    onInsertWall(at, { length: nextLength, turn: 'left' })
     setNext('')
     setInsertAfter(null)
     setRowsKey(k => k + 1)
@@ -69,11 +75,12 @@ export function RoomView({ room, onRoomChange, openings, onOpening, onDeleteOpen
           placeholder="inches"
           aria-label="Ceiling height in inches"
           defaultValue={room.ceilingHeight ?? ''}
+          {...oneUndoStep}
           onChange={e => {
             const text = e.target.value.trim()
             const ceilingHeight = text === '' ? undefined : parseMeasurement(text)
             e.target.setAttribute('aria-invalid', String(ceilingHeight === null))
-            if (ceilingHeight !== null) onRoomChange({ ceilingHeight })
+            if (ceilingHeight !== null) onRoomChange({ ceilingHeight }, editing('ceiling'))
           }}
         />
       </label>
@@ -89,10 +96,11 @@ export function RoomView({ room, onRoomChange, openings, onOpening, onDeleteOpen
               inputMode="decimal"
               aria-label={`Wall ${i + 1} length in inches`}
               defaultValue={wall.length}
+              {...oneUndoStep}
               onChange={e => {
                 const length = parseMeasurement(e.target.value)
                 e.target.setAttribute('aria-invalid', String(length === null))
-                if (length !== null) replace(i, { ...wall, length })
+                if (length !== null) replace(i, { ...wall, length }, `length ${i}`)
               }}
             />
             {showsCorner(i) ? (
@@ -103,11 +111,12 @@ export function RoomView({ room, onRoomChange, openings, onOpening, onDeleteOpen
                   placeholder="90°"
                   aria-label={`Corner after Wall ${i + 1}: angle in degrees`}
                   defaultValue={wall.angle ?? ''}
+                  {...oneUndoStep}
                   onChange={e => {
                     const text = e.target.value.trim()
                     const angle = text === '' ? undefined : parseAngle(text)
                     e.target.setAttribute('aria-invalid', String(angle === null))
-                    if (angle !== null) replace(i, { ...wall, angle })
+                    if (angle !== null) replace(i, { ...wall, angle }, `angle ${i}`)
                   }}
                 />
                 <button
@@ -160,12 +169,12 @@ export function RoomView({ room, onRoomChange, openings, onOpening, onDeleteOpen
       {closure === 'open' ? (
         <div className="close">
           {walls.length >= 2 && !backAtStart && (
-            <button onClick={() => change(walls, 'calculated')}>Close Room: calculate last Wall</button>
+            <button onClick={() => close('calculated')}>Close Room: calculate last Wall</button>
           )}
-          {walls.length >= 3 && <button onClick={() => change(walls, 'measured')}>Close Room: every Wall measured</button>}
+          {walls.length >= 3 && <button onClick={() => close('measured')}>Close Room: every Wall measured</button>}
         </div>
       ) : (
-        <button className="close" onClick={() => change(walls, 'open')}>Reopen Room</button>
+        <button className="close" onClick={() => close('open')}>Reopen Room</button>
       )}
 
       {shape.walls.length > 0 && (
@@ -181,8 +190,8 @@ const KINDS = { door: 'Door', window: 'Window' }
 function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
   roomId: string
   wallCount: number
-  openings: (Opening & { overflows: boolean })[]
-  onOpening: (opening: Opening) => void
+  openings: RoomOpening[]
+  onOpening: (opening: Opening, editing?: string) => void
   onDelete: (id: string) => void
 }) {
   const rewinds = useContext(Rewinds)
@@ -202,16 +211,18 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
   }
 
   // A change from this side re-anchors the Opening to this Room's Wall; it is still the one Opening.
-  const edit = ({ overflows: _, ...o }: Opening & { overflows?: boolean }, changes: Partial<Opening>) => onOpening({ ...o, ...changes })
+  const edit = ({ overflows: _, ...o }: Opening & { overflows?: boolean }, changes: Partial<Opening>, field?: string) =>
+    onOpening({ ...o, ...changes }, field && editing(field))
   const length = (o: Opening, field: 'offset' | 'width', label: string) => (
     <input
       inputMode="decimal"
       aria-label={`${KINDS[o.kind]} on Wall ${o.wall + 1}: ${label} in inches`}
       defaultValue={o[field]}
+      {...oneUndoStep}
       onChange={e => {
         const value = parseMeasurement(e.target.value)
         e.target.setAttribute('aria-invalid', String(value === null))
-        if (value !== null) edit(o, { [field]: value })
+        if (value !== null) edit(o, { [field]: value }, `${o.id} ${field}`)
       }}
     />
   )

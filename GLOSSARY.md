@@ -16,6 +16,10 @@ _Avoid_: Level, storey
 The drawing of one Floor, with each of its Rooms placed in position relative to the others.
 _Avoid_: Layout, map, blueprint
 
+**Reference Floor**:
+Another Floor of the same House shown faintly beneath the Floor Plan being arranged, so its Rooms can be lined up with the storey above or below; it is only a guide and is never changed from there.
+_Avoid_: Underlay, overlay, ghost floor
+
 **Room**:
 One enclosed space in the house, described by the closed outline of its Walls.
 _Avoid_: Space, area, zone

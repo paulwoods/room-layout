@@ -1,17 +1,11 @@
 // DXF export: a Floor Plan as hand-written ASCII DXF (R12), in inches, at the House's shared origin.
-import { floorOpenings, floorWalls, planLabels, planOutline, toPlan, type Floor } from './house'
+import { floorOpenings, floorWalls, planLabels, planOutline, toPlan, upright, type Floor } from './house'
+import { inches as display } from './measurement'
 import type { Point } from './room'
 
 const LAYERS = ['ROOMS', 'EXTERNAL-WALLS', 'SHARED-WALLS', 'DOORS', 'WINDOWS', 'ROOM-NAMES', 'WALL-LENGTHS', 'AREAS', 'CEILING-HEIGHTS', 'OPENING-WIDTHS']
 
-const inches = (n: number) => `${n.toFixed(1)}"`
-/** Keep text upright: -90 < angle <= 90. */
-function upright(angle: number) {
-  let a = ((angle % 360) + 360) % 360
-  if (a > 90) a -= 180
-  if (a > 90) a -= 180
-  return a
-}
+const inches = (n: number) => display(n, '"')
 
 function polyline(layer: string, points: Point[], closed: boolean) {
   return [

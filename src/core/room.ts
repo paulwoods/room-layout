@@ -60,3 +60,9 @@ export const roundPoint = (p: Point): Point => ({ x: round(p.x), y: round(p.y) }
 
 /** A Closure Gap above this many inches is worth re-measuring. Tune on real Rooms. */
 export const CLOSURE_GAP_LIMIT = 1
+
+/** The box around some points. */
+export function bounds(points: Point[]) {
+  const xs = points.map(p => p.x), ys = points.map(p => p.y)
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) }
+}

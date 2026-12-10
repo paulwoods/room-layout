@@ -8,7 +8,7 @@ import { AddForm, RenameForm } from './NameForms'
 
 interface Props {
   house: House
-  onChange: (house: House) => void
+  onChange: (house: House, editing?: string) => void
   onDelete: () => void
   onBack: () => void
 }

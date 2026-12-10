@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addRoom, deleteOpening, deleteRoom, moveRoom, putOpening, referenceOutlines, roomOpenings, rotateRoom, setWallThickness, updateRoom, type Floor, type House } from './core/house'
+import { addRoom, deleteOpening, deleteRoom, deleteWall, insertWall, moveRoom, putOpening, referenceOutlines, roomOpenings, rotateRoom, setWallThickness, updateRoom, type Floor, type House } from './core/house'
 import { floorDxf } from './core/dxf'
 import { floorPlanSvg } from './core/planSvg'
 import { download } from './download'
@@ -11,7 +11,8 @@ import { RoomView } from './RoomView'
 interface Props {
   house: House
   floor: Floor
-  onChange: (house: House) => void
+  /** `editing` names the field being typed into, so a run of keystrokes is one undo step. */
+  onChange: (house: House, editing?: string) => void
   onBack: () => void
 }
 
@@ -26,9 +27,11 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
     return (
       <RoomView
         room={room}
-        onRoomChange={changes => onChange(updateRoom(house, room.id, changes))}
+        onRoomChange={(changes, editing) => onChange(updateRoom(house, room.id, changes), editing)}
+        onInsertWall={(at, wall) => onChange(insertWall(house, room.id, at, wall))}
+        onDeleteWall={i => onChange(deleteWall(house, room.id, i))}
         openings={roomOpenings(floor, room.id)}
-        onOpening={o => onChange(putOpening(house, o))}
+        onOpening={(o, editing) => onChange(putOpening(house, o), editing)}
         onDeleteOpening={id => onChange(deleteOpening(house, id))}
         back={floor.name}
         onBack={() => setRoomId(null)}
@@ -55,7 +58,7 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
           reference={reference}
           onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))}
           onRotate={id => onChange(rotateRoom(house, id))}
-          onWallThickness={(id, wall, thickness) => onChange(setWallThickness(house, id, wall, thickness))}
+          onWallThickness={(id, wall, thickness, kind) => onChange(setWallThickness(house, id, wall, thickness, kind))}
         />
       )}
       <ul className="list">
@@ -72,7 +75,7 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
       <div className="export">
         Export
         <button onClick={() => download(floorDxf(floor), `${house.name} ${floor.name}.dxf`, 'application/dxf')}>DXF</button>
-        <button onClick={() => download(floorPlanSvg(floor), `${house.name} ${floor.name}.svg`, 'image/svg+xml')}>SVG</button>
+        <button onClick={() => download(floorPlanSvg(floor).svg, `${house.name} ${floor.name}.svg`, 'image/svg+xml')}>SVG</button>
         <button onClick={() => printPdf(`${house.name} ${floor.name}`, floorPlanSvg(floor))}>PDF</button>
       </div>
     </main>
@@ -83,11 +86,10 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
  * PDF through the browser's own print dialog ("Save as PDF" on Android and desktop, Share › Save to Files on iOS):
  * the exported SVG alone on the page, fitted to it, and the page title as the file name. No PDF library needed.
  */
-function printPdf(name: string, svg: string) {
+function printPdf(name: string, { svg, width, height }: ReturnType<typeof floorPlanSvg>) {
   const page = document.createElement('div')
   page.className = 'print-page'
-  const [, w, h] = /width="([\d.]+)in" height="([\d.]+)in"/.exec(svg)!.map(Number)
-  page.innerHTML = `<style>@page { size: ${w > h ? 'landscape' : 'portrait'}; margin: 1cm }</style>` + svg.replace(/^<\?xml[^>]*>/, '')
+  page.innerHTML = `<style>@page { size: ${width > height ? 'landscape' : 'portrait'}; margin: 1cm }</style>` + svg.replace(/^<\?xml[^>]*>/, '')
   const title = document.title
   document.title = name
   document.body.append(page)
