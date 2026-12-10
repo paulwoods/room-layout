@@ -1,0 +1,55 @@
+# Room Layout
+
+Recording the measured dimensions of the rooms in a house so they can be drawn on screen and exported to CAD.
+
+## Language
+
+**House**:
+One property the user has measured, made up of its Floors; each House is kept separately from the others.
+_Avoid_: Property, project, building
+
+**Floor**:
+One storey of a House, holding the Rooms on that level arranged into a Floor Plan, aligned vertically with the other Floors of the same House.
+_Avoid_: Level, storey
+
+**Floor Plan**:
+The drawing of one Floor, with each of its Rooms placed in position relative to the others.
+_Avoid_: Layout, map, blueprint
+
+**Room**:
+One enclosed space in the house, described by the closed outline of its Walls.
+_Avoid_: Space, area, zone
+
+**Wall**:
+One straight side of a Room's outline, with a measured length.
+_Avoid_: Side, edge, segment
+
+**Shared Wall**:
+The physical wall between two adjacent Rooms on a Floor Plan, with a thickness separating their facing Walls.
+_Avoid_: Partition, dividing wall
+
+**External Wall**:
+The physical wall between a Room and the outside of the house, with a thickness that places its outer face beyond the Room's Wall.
+_Avoid_: Outer wall, exterior wall
+
+**Corner**:
+The point where two consecutive Walls of a Room meet, with an angle that is 90° unless measured otherwise.
+_Avoid_: Vertex, joint
+
+**Closure Gap**:
+The distance between where a Room's last Wall ends and where its first Wall began, caused by small errors in the Measurements.
+_Avoid_: Error, drift, mismatch
+
+**Opening**:
+A gap through a Shared Wall or External Wall, recorded once and shown in every Room it touches; positioned by its distance from a Wall's starting Corner and sized by its width; either a Door or a Window.
+_Avoid_: Aperture, hole
+
+**Door**:
+An Opening people walk through.
+
+**Window**:
+An Opening for light or air, not walked through.
+
+**Measurement**:
+A length the user measured in the house and entered by hand, in decimal inches to the nearest tenth.
+_Avoid_: Reading, dimension
