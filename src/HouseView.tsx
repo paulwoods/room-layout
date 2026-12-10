@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { addFloor, deleteFloor, moveFloor, renameFloor, type Floor, type House } from './core/house'
 import { toSaveFile } from './core/saveFile'
+import { download } from './download'
 import { count } from './format'
 import { FloorView } from './FloorView'
 import { AddForm, RenameForm } from './NameForms'
@@ -56,19 +57,10 @@ export function HouseView({ house, onChange, onDelete, onBack }: Props) {
         ))}
       </ul>
       <AddForm placeholder="Floor name" button="Add Floor" onAdd={name => onChange(addFloor(house, name))} />
-      <button className="wide" onClick={() => exportHouse(house)}>Export save-file</button>
+      <button className="wide" onClick={() => download(toSaveFile(house), `${house.name}.room-layout.json`, 'application/json')}>Export save-file</button>
       <button className="danger" onClick={() => confirm(`Delete House "${house.name}" and everything in it?`) && onDelete()}>
         Delete House
       </button>
     </main>
   )
-}
-
-/** Download the House as a save-file, for moving it to another device or keeping a backup. */
-function exportHouse(house: House) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([toSaveFile(house)], { type: 'application/json' }))
-  link.download = `${house.name}.room-layout.json`
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000) // revoking at once cancels the download in some browsers
 }

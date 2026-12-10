@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { addRoom, deleteOpening, deleteRoom, moveRoom, putOpening, referenceOutlines, roomOpenings, rotateRoom, setWallThickness, updateRoom, type Floor, type House } from './core/house'
+import { floorDxf } from './core/dxf'
+import { download } from './download'
 import { count } from './format'
 import { FloorPlan } from './FloorPlan'
 import { AddForm } from './NameForms'
@@ -66,6 +68,7 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
         ))}
       </ul>
       <AddForm placeholder="Room name" button="Add Room" onAdd={name => onChange(addRoom(house, floor.id, name))} />
+      <button className="wide" onClick={() => download(floorDxf(floor), `${house.name} ${floor.name}.dxf`, 'application/dxf')}>Export DXF</button>
     </main>
   )
 }
