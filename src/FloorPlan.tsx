@@ -9,9 +9,9 @@ interface Props {
   floor: Floor
   /** Another Floor's Room outlines, drawn faintly underneath and never editable. */
   reference: Outline[]
+  selected: string | null
+  onSelect: (roomId: string) => void
   onMove: (roomId: string, x: number, y: number) => void
-  onRotate: (roomId: string) => void
-  onWallThickness: (roomId: string, wall: number, thickness: number) => void
 }
 
 /** Screen pixels from plan inches: screen = t + plan * k, with plan y flipped (plan y points up). */
@@ -21,10 +21,9 @@ type Gesture = { kind: 'pan' } | { kind: 'room'; id: string; start: Point } | { 
 const moved = (room: Room, dx: number, dy: number): Room => ({ ...room, placement: { ...room.placement, x: room.placement.x + dx, y: room.placement.y + dy } })
 
 /** The Floor Plan: drag Rooms, drag the background to pan, pinch or wheel to zoom. */
-export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness }: Props) {
+export function FloorPlan({ floor, reference, selected, onSelect, onMove }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [view, setView] = useState<View>({ tx: 0, ty: 0, k: 1 })
-  const [selected, setSelected] = useState<string | null>(null)
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null)
   const pointers = useRef(new Map<number, Point>())
   const gesture = useRef<Gesture | null>(null)
@@ -36,6 +35,23 @@ export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness 
     const { minX, maxX, minY, maxY } = bounds(corners)
     const k = Math.min(rect.width / Math.max(maxX - minX, 120), rect.height / Math.max(maxY - minY, 120)) * 0.8
     setView({ k, tx: rect.width / 2 - ((minX + maxX) / 2) * k, ty: rect.height / 2 + ((minY + maxY) / 2) * k })
+  }, [])
+
+  // When the window resizes, scale the drawing with it, keeping the same middle in the middle.
+  useEffect(() => {
+    const el = svg.current!
+    let size = el.getBoundingClientRect()
+    const observer = new ResizeObserver(() => {
+      const next = el.getBoundingClientRect()
+      if (size.width && size.height && next.width && next.height) {
+        const f = Math.min(next.width / size.width, next.height / size.height)
+        const { width: w0, height: h0 } = size
+        setView(v => ({ k: v.k * f, tx: next.width / 2 - (w0 / 2 - v.tx) * f, ty: next.height / 2 - (h0 / 2 - v.ty) * f }))
+      }
+      size = next
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [])
 
   const zoomAt = (p: Point, f: number) =>
@@ -68,7 +84,7 @@ export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness 
       return
     }
     const id = (e.target as Element).closest('[data-room]')?.getAttribute('data-room')
-    if (id) setSelected(id)
+    if (id) onSelect(id)
     gesture.current = id ? { kind: 'room', id, start: local(e) } : { kind: 'pan' }
   }
 
@@ -102,39 +118,47 @@ export function FloorPlan({ floor, reference, onMove, onRotate, onWallThickness 
     gesture.current = pointers.current.size ? { kind: 'pan' } : null
   }
 
-  const selectedRoom = floor.rooms.find(r => r.id === selected)
   const shown = drag ? { ...floor, rooms: floor.rooms.map(r => (r.id === drag.id ? moved(r, drag.dx, drag.dy) : r)) } : floor
 
   return (
-    <>
-      <svg ref={svg} className={reference.length ? 'plan has-reference' : 'plan'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`${floor.name} Floor Plan`} fontFamily="sans-serif" textAnchor="middle" dominantBaseline="central">
+    <svg ref={svg} className={reference.length ? 'plan has-reference' : 'plan'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`${floor.name} Floor Plan`} fontFamily="sans-serif" textAnchor="middle" dominantBaseline="central">
         {/* The same drawing as the SVG export, in plan inches; this transform is the pan and zoom. */}
         <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`} dangerouslySetInnerHTML={{ __html: floorPlanBody(shown, reference, selected ?? undefined) }} />
-      </svg>
-      {selectedRoom && (
-        <>
-          <button className="rotate" onClick={() => onRotate(selectedRoom.id)}>⟲ Rotate {selectedRoom.name} 90°</button>
-          <ol className="walls">
-            {wallThicknesses(shown, selectedRoom.id).map(row => (
-              <li key={`${selectedRoom.id}-${row.wall}`}>
-                <span className="n">{row.wall + 1}</span>
-                <span className="kind">{row.kinds.map(k => (k === 'shared' ? 'Shared Wall' : 'External Wall')).join(' · ')}</span>
-                <input
-                  className="thickness"
-                  inputMode="decimal"
-                  aria-label={`Wall ${row.wall + 1} thickness in inches`}
-                  defaultValue={row.thickness}
-                  onBlur={e => {
-                    const thickness = parseMeasurement(e.target.value)
-                    e.target.setAttribute('aria-invalid', String(thickness === null))
-                    if (thickness !== null && thickness !== row.thickness) onWallThickness(selectedRoom.id, row.wall, thickness)
-                  }}
-                />
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
+    </svg>
+  )
+}
+
+/** The Room selected on the Floor Plan: rotate it, and set the thickness of each of its Walls. */
+export function SelectedRoom({ floor, roomId, onRotate, onWallThickness }: {
+  floor: Floor
+  roomId: string | null
+  onRotate: (roomId: string) => void
+  onWallThickness: (roomId: string, wall: number, thickness: number) => void
+}) {
+  const selectedRoom = floor.rooms.find(r => r.id === roomId)
+  if (!selectedRoom) return null
+  return (
+    <>
+      <button className="rotate" onClick={() => onRotate(selectedRoom.id)}>⟲ Rotate {selectedRoom.name} 90°</button>
+      <ol className="walls">
+        {wallThicknesses(floor, selectedRoom.id).map(row => (
+          <li key={`${selectedRoom.id}-${row.wall}`}>
+            <span className="n">{row.wall + 1}</span>
+            <span className="kind">{row.kinds.map(k => (k === 'shared' ? 'Shared Wall' : 'External Wall')).join(' · ')}</span>
+            <input
+              className="thickness"
+              inputMode="decimal"
+              aria-label={`Wall ${row.wall + 1} thickness in inches`}
+              defaultValue={row.thickness}
+              onBlur={e => {
+                const thickness = parseMeasurement(e.target.value)
+                e.target.setAttribute('aria-invalid', String(thickness === null))
+                if (thickness !== null && thickness !== row.thickness) onWallThickness(selectedRoom.id, row.wall, thickness)
+              }}
+            />
+          </li>
+        ))}
+      </ol>
     </>
   )
 }

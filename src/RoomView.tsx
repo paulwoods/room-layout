@@ -66,123 +66,129 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
   const showsCorner = (i: number) => closure === 'open' || i < walls.length - 1
 
   return (
-    <main>
-      <button className="back" onClick={onBack}>‹ {back}</button>
-      <h1>{room.name}</h1>
-      <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} />
-      <label className="ceiling">
-        Ceiling height
-        <input
-          key={rewinds}
-          inputMode="decimal"
-          placeholder="inches"
-          aria-label="Ceiling height in inches"
-          defaultValue={room.ceilingHeight ?? ''}
-          {...oneUndoStep}
-          onChange={e => {
-            const text = e.target.value.trim()
-            const ceilingHeight = text === '' ? undefined : parseMeasurement(text)
-            e.target.setAttribute('aria-invalid', String(ceilingHeight === null))
-            if (ceilingHeight !== null) onRoomChange({ ceilingHeight }, editing('ceiling'))
-          }}
-        />
-      </label>
-      <p className="hint">
-        Walk the Room with the wall on your right. At each Corner, tap the arrow if it bends the other way, and type its angle if it isn't 90°.
-      </p>
-      <ol className="walls">
-        {walls.map((wall, i) => (
-          <li key={`${rowsKey}-${rewinds}-${i}`}>
-            <span className="n">{i + 1}</span>
-            <input
-              className="length"
-              inputMode="decimal"
-              aria-label={`Wall ${i + 1} length in inches`}
-              defaultValue={wall.length}
-              {...oneUndoStep}
-              onChange={e => {
-                const length = parseMeasurement(e.target.value)
-                e.target.setAttribute('aria-invalid', String(length === null))
-                if (length !== null) replace(i, { ...wall, length }, `length ${i}`)
-              }}
-            />
-            {showsCorner(i) ? (
-              <>
-                <input
-                  className="angle"
-                  inputMode="decimal"
-                  placeholder="90°"
-                  aria-label={`Corner after Wall ${i + 1}: angle in degrees`}
-                  defaultValue={wall.angle ?? ''}
-                  {...oneUndoStep}
-                  onChange={e => {
-                    const text = e.target.value.trim()
-                    const angle = text === '' ? undefined : parseAngle(text)
-                    e.target.setAttribute('aria-invalid', String(angle === null))
-                    if (angle !== null) replace(i, { ...wall, angle }, `angle ${i}`)
-                  }}
-                />
-                <button
-                  className="turn"
-                  aria-label={`Corner after Wall ${i + 1}: turns ${wall.turn}`}
-                  onClick={() => replace(i, { ...wall, turn: wall.turn === 'left' ? 'right' : 'left' })}
-                >
-                  {wall.turn === 'left' ? '↰' : '↱'}
-                </button>
-              </>
-            ) : (
-              <span className="corner-spacer" />
-            )}
-            <button aria-label={`Insert a Wall after Wall ${i + 1}`} onClick={() => { setInsertAfter(i); nextInput.current?.focus() }}>＋</button>
-            <button aria-label={`Delete Wall ${i + 1}`} onClick={() => remove(i)}>✕</button>
-          </li>
-        ))}
-        {closure === 'calculated' && (
-          <li>
-            <span className="n">{walls.length + 1}</span>
-            <span className="calculated">{shape.walls[walls.length].length.toFixed(1)}″ calculated</span>
-          </li>
-        )}
-      </ol>
-
-      {closure === 'measured' && (
-        <p className={shape.closureGap! > CLOSURE_GAP_LIMIT ? 'gap too-big' : 'gap'}>
-          Closure Gap {shape.closureGap!.toFixed(1)}″
-          {shape.closureGap! > CLOSURE_GAP_LIMIT && ` — over ${CLOSURE_GAP_LIMIT}″, worth re-measuring`}
-        </p>
-      )}
-
-      {(closure === 'open' || insertAfter !== null) && (
-        <form onSubmit={addWall}>
+    <main className="split">
+      <div className="head">
+        <button className="back" onClick={onBack}>‹ {back}</button>
+        <h1>{room.name}</h1>
+      </div>
+      <div className="drawing">
+        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} />
+      </div>
+      <div className="forms">
+        <label className="ceiling">
+          Ceiling height
           <input
-            ref={nextInput}
+            key={rewinds}
             inputMode="decimal"
-            enterKeyHint="next"
-            value={next}
-            onChange={e => setNext(e.target.value)}
-            placeholder={insertAfter === null ? `Wall ${walls.length + 1} (inches)` : `New Wall after Wall ${insertAfter + 1}`}
-            aria-label={insertAfter === null ? `Wall ${walls.length + 1} length in inches` : `New Wall after Wall ${insertAfter + 1}, in inches`}
-            aria-invalid={next !== '' && nextLength === null}
+            placeholder="inches"
+            aria-label="Ceiling height in inches"
+            defaultValue={room.ceilingHeight ?? ''}
+            {...oneUndoStep}
+            onChange={e => {
+              const text = e.target.value.trim()
+              const ceilingHeight = text === '' ? undefined : parseMeasurement(text)
+              e.target.setAttribute('aria-invalid', String(ceilingHeight === null))
+              if (ceilingHeight !== null) onRoomChange({ ceilingHeight }, editing('ceiling'))
+            }}
           />
-          <button disabled={nextLength === null}>{insertAfter === null ? 'Add Wall' : 'Insert'}</button>
-          {insertAfter !== null && <button type="button" onClick={() => { setInsertAfter(null); setNext('') }}>Cancel</button>}
-        </form>
-      )}
-
-      {closure === 'open' ? (
-        <div className="close">
-          {closable.includes('calculated') && (
-            <button onClick={() => onClosure('calculated')}>Close Room: calculate last Wall</button>
+        </label>
+        <p className="hint">
+          Walk the Room with the wall on your right. At each Corner, tap the arrow if it bends the other way, and type its angle if it isn't 90°.
+        </p>
+        <ol className="walls">
+          {walls.map((wall, i) => (
+            <li key={`${rowsKey}-${rewinds}-${i}`}>
+              <span className="n">{i + 1}</span>
+              <input
+                className="length"
+                inputMode="decimal"
+                aria-label={`Wall ${i + 1} length in inches`}
+                defaultValue={wall.length}
+                {...oneUndoStep}
+                onChange={e => {
+                  const length = parseMeasurement(e.target.value)
+                  e.target.setAttribute('aria-invalid', String(length === null))
+                  if (length !== null) replace(i, { ...wall, length }, `length ${i}`)
+                }}
+              />
+              {showsCorner(i) ? (
+                <>
+                  <input
+                    className="angle"
+                    inputMode="decimal"
+                    placeholder="90°"
+                    aria-label={`Corner after Wall ${i + 1}: angle in degrees`}
+                    defaultValue={wall.angle ?? ''}
+                    {...oneUndoStep}
+                    onChange={e => {
+                      const text = e.target.value.trim()
+                      const angle = text === '' ? undefined : parseAngle(text)
+                      e.target.setAttribute('aria-invalid', String(angle === null))
+                      if (angle !== null) replace(i, { ...wall, angle }, `angle ${i}`)
+                    }}
+                  />
+                  <button
+                    className="turn"
+                    aria-label={`Corner after Wall ${i + 1}: turns ${wall.turn}`}
+                    onClick={() => replace(i, { ...wall, turn: wall.turn === 'left' ? 'right' : 'left' })}
+                  >
+                    {wall.turn === 'left' ? '↰' : '↱'}
+                  </button>
+                </>
+              ) : (
+                <span className="corner-spacer" />
+              )}
+              <button aria-label={`Insert a Wall after Wall ${i + 1}`} onClick={() => { setInsertAfter(i); nextInput.current?.focus() }}>＋</button>
+              <button aria-label={`Delete Wall ${i + 1}`} onClick={() => remove(i)}>✕</button>
+            </li>
+          ))}
+          {closure === 'calculated' && (
+            <li>
+              <span className="n">{walls.length + 1}</span>
+              <span className="calculated">{shape.walls[walls.length].length.toFixed(1)}″ calculated</span>
+            </li>
           )}
-          {closable.includes('measured') && <button onClick={() => onClosure('measured')}>Close Room: every Wall measured</button>}
-        </div>
-      ) : (
-        <button className="close" onClick={() => onClosure('open')}>Reopen Room</button>
-      )}
+        </ol>
 
-      {shape.walls.length > 0 && (
-        <Openings roomId={room.id} wallCount={shape.walls.length} openings={openings} onOpening={onOpening} onDelete={onDeleteOpening} />
-      )}
+        {closure === 'measured' && (
+          <p className={shape.closureGap! > CLOSURE_GAP_LIMIT ? 'gap too-big' : 'gap'}>
+            Closure Gap {shape.closureGap!.toFixed(1)}″
+            {shape.closureGap! > CLOSURE_GAP_LIMIT && ` — over ${CLOSURE_GAP_LIMIT}″, worth re-measuring`}
+          </p>
+        )}
+
+        {(closure === 'open' || insertAfter !== null) && (
+          <form onSubmit={addWall}>
+            <input
+              ref={nextInput}
+              inputMode="decimal"
+              enterKeyHint="next"
+              value={next}
+              onChange={e => setNext(e.target.value)}
+              placeholder={insertAfter === null ? `Wall ${walls.length + 1} (inches)` : `New Wall after Wall ${insertAfter + 1}`}
+              aria-label={insertAfter === null ? `Wall ${walls.length + 1} length in inches` : `New Wall after Wall ${insertAfter + 1}, in inches`}
+              aria-invalid={next !== '' && nextLength === null}
+            />
+            <button disabled={nextLength === null}>{insertAfter === null ? 'Add Wall' : 'Insert'}</button>
+            {insertAfter !== null && <button type="button" onClick={() => { setInsertAfter(null); setNext('') }}>Cancel</button>}
+          </form>
+        )}
+
+        {closure === 'open' ? (
+          <div className="close">
+            {closable.includes('calculated') && (
+              <button onClick={() => onClosure('calculated')}>Close Room: calculate last Wall</button>
+            )}
+            {closable.includes('measured') && <button onClick={() => onClosure('measured')}>Close Room: every Wall measured</button>}
+          </div>
+        ) : (
+          <button className="close" onClick={() => onClosure('open')}>Reopen Room</button>
+        )}
+
+        {shape.walls.length > 0 && (
+          <Openings roomId={room.id} wallCount={shape.walls.length} openings={openings} onOpening={onOpening} onDelete={onDeleteOpening} />
+        )}
+      </div>
     </main>
   )
 }

@@ -6,7 +6,7 @@ import { floorDxf } from './core/dxf'
 import { floorPlanSvg } from './core/planSvg'
 import { download } from './download'
 import { count } from './format'
-import { FloorPlan } from './FloorPlan'
+import { FloorPlan, SelectedRoom } from './FloorPlan'
 import { AddForm, RenameForm } from './NameForms'
 import { RoomView } from './RoomView'
 
@@ -23,6 +23,7 @@ interface Props {
 export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }: Props) {
   const [referenceId, setReferenceId] = useState('')
   const [renaming, setRenaming] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
   const others = house.floors.filter(f => f.id !== floor.id)
   const reference = referenceOutlines(house, referenceId)
 
@@ -46,50 +47,54 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
   }
 
   return (
-    <main>
-      <button className="back" onClick={onBack}>‹ {house.name}</button>
-      <h1>{floor.name}</h1>
-      {others.length > 0 && (
-        <label className="reference-floor">
-          Reference Floor
-          <select value={referenceId} onChange={e => setReferenceId(e.target.value)}>
-            <option value="">None</option>
-            {others.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        </label>
-      )}
-      {(floor.rooms.length > 0 || reference.length > 0) && (
-        <FloorPlan
+    <main className="split">
+      <div className="head">
+        <button className="back" onClick={onBack}>‹ {house.name}</button>
+        <h1>{floor.name}</h1>
+        {others.length > 0 && (
+          <label className="reference-floor">
+            Reference Floor
+            <select value={referenceId} onChange={e => setReferenceId(e.target.value)}>
+              <option value="">None</option>
+              {others.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      <div className="drawing">
+        <FloorPlan floor={floor} reference={reference} selected={selected} onSelect={setSelected} onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))} />
+      </div>
+      <div className="forms">
+        <SelectedRoom
           floor={floor}
-          reference={reference}
-          onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))}
+          roomId={selected}
           onRotate={id => onChange(rotateRoom(house, id))}
           onWallThickness={(id, wall, thickness) => onChange(setWallThickness(house, id, wall, thickness))}
         />
-      )}
-      <ul className="list">
-        {floor.rooms.map(r => (
-          <li key={r.id} className="floor">
-            {renaming === r.id ? (
-              <RenameForm name={r.name} label={`New name for ${r.name}`} onRename={name => onChange(updateRoom(house, r.id, { name }))} onDone={() => setRenaming(null)} />
-            ) : (
-              <>
-                <button className="row" onClick={() => onOpenRoom(r.id)}>
-                  {r.name} <small>({count(r.walls.length, 'Wall')})</small>
-                </button>
-                <button aria-label={`Rename ${r.name}`} onClick={() => setRenaming(r.id)}>✎</button>
-                <button aria-label={`Delete ${r.name}`} onClick={() => onChange(deleteRoom(house, r.id))}>✕</button>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-      <AddForm placeholder="Room name" button="Add Room" onAdd={name => onChange(addRoom(house, floor.id, name))} />
-      <div className="export">
-        Export
-        <button onClick={() => download(floorDxf(floor), `${house.name} ${floor.name}.dxf`, 'application/dxf')}>DXF</button>
-        <button onClick={() => download(floorPlanSvg(floor).svg, `${house.name} ${floor.name}.svg`, 'image/svg+xml')}>SVG</button>
-        <button onClick={() => printPdf(`${house.name} ${floor.name}`, floorPlanSvg(floor))}>PDF</button>
+        <ul className="list">
+          {floor.rooms.map(r => (
+            <li key={r.id} className="floor">
+              {renaming === r.id ? (
+                <RenameForm name={r.name} label={`New name for ${r.name}`} onRename={name => onChange(updateRoom(house, r.id, { name }))} onDone={() => setRenaming(null)} />
+              ) : (
+                <>
+                  <button className="row" onClick={() => onOpenRoom(r.id)}>
+                    {r.name} <small>({count(r.walls.length, 'Wall')})</small>
+                  </button>
+                  <button aria-label={`Rename ${r.name}`} onClick={() => setRenaming(r.id)}>✎</button>
+                  <button aria-label={`Delete ${r.name}`} onClick={() => onChange(deleteRoom(house, r.id))}>✕</button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+        <AddForm placeholder="Room name" button="Add Room" onAdd={name => onChange(addRoom(house, floor.id, name))} />
+        <div className="export">
+          Export
+          <button onClick={() => download(floorDxf(floor), `${house.name} ${floor.name}.dxf`, 'application/dxf')}>DXF</button>
+          <button onClick={() => download(floorPlanSvg(floor).svg, `${house.name} ${floor.name}.svg`, 'image/svg+xml')}>SVG</button>
+          <button onClick={() => printPdf(`${house.name} ${floor.name}`, floorPlanSvg(floor))}>PDF</button>
+        </div>
       </div>
     </main>
   )

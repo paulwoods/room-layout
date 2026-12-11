@@ -64,6 +64,16 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .outline .opening { stroke-linecap: butt; }
 .export { display: flex; gap: .5rem; margin-top: 1rem; align-items: center; }
 .export button { flex: 1; }
+/* Desktop: forms on the left, the drawing on the right, pinned at the window's height while the forms scroll. */
+@media (min-width: 60rem) {
+  /* ↶ ↷ sit in the right margin here, so the forms need no room left below for them. */
+  main.split { max-width: none; padding-right: 5rem; padding-bottom: 1rem; display: grid; grid-template: "head drawing" auto "forms drawing" 1fr / 28rem 1fr; column-gap: 1.5rem; }
+  .split > .head { grid-area: head; }
+  .split > .forms { grid-area: forms; }
+  .split > .drawing { grid-area: drawing; position: sticky; top: 1rem; align-self: start; height: calc(100vh - 2rem); }
+  .split .plan, .split .outline { height: 100%; max-height: none; }
+  .undo:has(~ main.split) { flex-direction: column; }
+}
 .print-page { display: none; }
 @media print {
   body > :not(.print-page) { display: none !important; }
