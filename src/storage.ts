@@ -1,5 +1,6 @@
 // Browser-only persistence (ADR-0001): one IndexedDB store of whole Houses.
 import type { House, Room } from './core/house'
+import { dropStranded } from './core/walls'
 
 const db = new Promise<IDBDatabase>((resolve, reject) => {
   const open = indexedDB.open('room-layout', 1)
@@ -21,8 +22,9 @@ async function run<T>(mode: IDBTransactionMode, op: (store: IDBObjectStore) => I
 // ponytail: older saved shapes are upgraded on load. Floors before Rooms had no rooms list;
 // Rooms before closure marked a calculated last Wall with a null length; Rooms before placement sat at the origin.
 // Replace with a versioned migration if this list keeps growing.
+// Houses saved before the Wall operations kept every Opening on a Wall that exists may hold stranded ones: dropped here, saved on the next edit.
 export const loadHouses = async () =>
-  (await run<House[]>('readonly', s => s.getAll())).map(h => ({
+  (await run<House[]>('readonly', s => s.getAll())).map(h => dropStranded({
     ...h,
     floors: h.floors.map(f => ({ ...f, rooms: (f.rooms ?? []).map(upgradeRoom) })),
   }))

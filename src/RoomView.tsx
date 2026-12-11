@@ -17,7 +17,8 @@ const editing = (field: string) => `${field}:${focuses}`
 
 interface Props {
   room: Room
-  onRoomChange: (changes: Partial<Pick<Room, 'closure' | 'ceilingHeight'>>, editing?: string) => void
+  onRoomChange: (changes: Partial<Pick<Room, 'ceilingHeight'>>, editing?: string) => void
+  onClosure: (closure: Closure) => void
   /** Replace Wall `i` in place; its Wall index, and every later Wall's, cannot move. */
   onSetWall: (i: number, wall: Wall, editing?: string) => void
   onInsertWall: (at: number, wall: Wall) => void
@@ -30,7 +31,7 @@ interface Props {
   onBack: () => void
 }
 
-export function RoomView({ room, onRoomChange, onSetWall, onInsertWall, onDeleteWall, openings, onOpening, onDeleteOpening, back, onBack }: Props) {
+export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWall, onDeleteWall, openings, onOpening, onDeleteOpening, back, onBack }: Props) {
   const [next, setNext] = useState('')
   const [insertAfter, setInsertAfter] = useState<number | null>(null)
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
@@ -42,7 +43,6 @@ export function RoomView({ room, onRoomChange, onSetWall, onInsertWall, onDelete
   const nextLength = parseMeasurement(next)
   const closable = closings(walls)
 
-  const close = (to: Closure) => onRoomChange({ closure: to })
   const replace = (i: number, wall: Wall, field?: string) => onSetWall(i, wall, field && editing(field))
 
   function remove(i: number) {
@@ -172,12 +172,12 @@ export function RoomView({ room, onRoomChange, onSetWall, onInsertWall, onDelete
       {closure === 'open' ? (
         <div className="close">
           {closable.includes('calculated') && (
-            <button onClick={() => close('calculated')}>Close Room: calculate last Wall</button>
+            <button onClick={() => onClosure('calculated')}>Close Room: calculate last Wall</button>
           )}
-          {closable.includes('measured') && <button onClick={() => close('measured')}>Close Room: every Wall measured</button>}
+          {closable.includes('measured') && <button onClick={() => onClosure('measured')}>Close Room: every Wall measured</button>}
         </div>
       ) : (
-        <button className="close" onClick={() => close('open')}>Reopen Room</button>
+        <button className="close" onClick={() => onClosure('open')}>Reopen Room</button>
       )}
 
       {shape.walls.length > 0 && (

@@ -1,15 +1,16 @@
 // Openings: Doors and Windows, recorded once on their Floor against the Wall of the Room they were entered from,
 // shown in every Room they touch, and drawn on the Floor Plan.
 import { changeFloor, floorOf, type Floor, type House, type Opening } from './house'
-import { along, faces, floorWalls, sharing, type PlanWall } from './walls'
+import { along, faces, floorWalls, hasWall, sharing, type PlanWall } from './walls'
 import { upright } from './labels'
 import { dot, outline, plus, round, roundPoint, type Point } from './room'
 
 /** An Opening as seen from one Room, flagged when it runs past the end of its Wall. */
 export type RoomOpening = Opening & { overflows: boolean }
 
-/** Add an Opening, or replace the one with the same id. Its Room and Wall become its anchor, so an edit from either side of a Shared Wall keeps one Opening. A Room-shaped row may carry the derived `overflows` flag; it is ignored here. */
+/** Add an Opening, or replace the one with the same id. Its Room and Wall become its anchor, so an edit from either side of a Shared Wall keeps one Opening. A Room-shaped row may carry the derived `overflows` flag; it is ignored here. A Wall the Room does not have leaves the House unchanged. */
 export function putOpening(house: House, { overflows: _overflows, ...opening }: Opening & { overflows?: boolean }): House {
+  if (!hasWall(house, opening.room, opening.wall)) return house
   return changeFloor(house, floorOf(house, opening.room).id, f => {
     const others = (f.openings ?? []).filter(o => o.id !== opening.id)
     return { ...f, openings: [...others, opening] }

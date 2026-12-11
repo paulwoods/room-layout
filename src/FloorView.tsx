@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { addRoom, deleteRoom, referenceOutlines, rotateRoom, updateRoom, type Floor, type House } from './core/house'
-import { deleteWall, insertWall, moveRoom, setWall, setWallThickness } from './core/walls'
+import { deleteWall, insertWall, moveRoom, setClosure, setWall, setWallThickness } from './core/walls'
 import { deleteOpening, putOpening, roomOpenings } from './core/openings'
 import { floorDxf } from './core/dxf'
 import { floorPlanSvg } from './core/planSvg'
@@ -30,6 +30,7 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
       <RoomView
         room={room}
         onRoomChange={(changes, editing) => onChange(updateRoom(house, room.id, changes), editing)}
+        onClosure={closure => onChange(setClosure(house, room.id, closure))}
         onSetWall={(i, wall, editing) => onChange(setWall(house, room.id, i, wall), editing)}
         onInsertWall={(at, wall) => onChange(insertWall(house, room.id, at, wall))}
         onDeleteWall={i => onChange(deleteWall(house, room.id, i))}

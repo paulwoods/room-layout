@@ -66,8 +66,8 @@ export function addRoom(house: House, floorId: string, name: string): House {
   }
 }
 
-/** Change a Room's closure or ceiling height. Its Walls change only through the Wall operations, so its Openings and thickness overrides keep their Wall indices. */
-export function updateRoom(house: House, roomId: string, changes: Partial<Pick<Room, 'closure' | 'ceilingHeight'>>): House {
+/** Change a Room's ceiling height. Its Walls and Closure change only through the Wall operations (walls.ts), which keep its Openings and thickness overrides on Walls that exist. */
+export function updateRoom(house: House, roomId: string, changes: Partial<Pick<Room, 'ceilingHeight'>>): House {
   return changeRoom(house, roomId, r => ({ ...r, ...changes }))
 }
 

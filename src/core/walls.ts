@@ -1,6 +1,6 @@
 // Walls: a Room's Wall list with its index-keyed data, and the physical walls a Floor Plan draws.
 import { changeFloor, changeRoom, floorOf, planOutline, type Floor, type Placement, type Room, type House } from './house'
-import { closings, dot, plus, round, roundPoint, type Point, type Wall, wallCount } from './room'
+import { closings, dot, plus, round, roundPoint, type Closure, type Point, type Wall, wallCount } from './room'
 
 export const SHARED_WALL = 4.5
 export const EXTERNAL_WALL = 6.5
@@ -139,8 +139,15 @@ export function floorWalls(floor: Floor): PlanWall[] {
   })
 }
 
-/** Override one Wall's thickness. A Shared Wall is the gap between two Rooms, so any Wall with a Shared stretch — even partly External — moves this Room to make it that thick. */
+/** Whether the Room has Wall `i`, counting a calculated last Wall: the range every Wall-numbered write must stay in. */
+export function hasWall(house: House, roomId: string, i: number) {
+  const room = floorOf(house, roomId).rooms.find(r => r.id === roomId)!
+  return Number.isInteger(i) && i >= 0 && i < wallCount(room.walls, room.closure)
+}
+
+/** Override one Wall's thickness; a Wall the Room does not have leaves the House unchanged. A Shared Wall is the gap between two Rooms, so any Wall with a Shared stretch — even partly External — moves this Room to make it that thick. */
 export function setWallThickness(house: House, roomId: string, wall: number, thickness: number): House {
+  if (!hasWall(house, roomId, wall)) return house
   const floor = floorOf(house, roomId)
   const current = floorWalls(floor).find(w => w.room === roomId && w.wall === wall && w.kind === 'shared')
   house = changeRoom(house, roomId, r => ({ ...r, wallThickness: { ...r.wallThickness, [wall]: thickness } }))
@@ -174,7 +181,7 @@ export function wallThicknesses(floor: Floor, roomId: string): WallRow[] {
 
 /** Replace Wall `i` of a Room in place. One edit cannot move Wall indices, so its Openings and thickness override stay where they were. */
 export function setWall(house: House, roomId: string, i: number, wall: Wall): House {
-  return changeRoom(house, roomId, r => ({ ...r, walls: r.walls.map((w, j) => (j === i ? wall : w)) }))
+  return reshapeRoom(house, roomId, j => j, r => ({ ...r, walls: r.walls.map((w, j) => (j === i ? wall : w)) }))
 }
 
 /**
@@ -182,33 +189,44 @@ export function setWall(house: House, roomId: string, i: number, wall: Wall): Ho
  * so those on later Walls move up one, staying on the Walls they were on.
  */
 export function insertWall(house: House, roomId: string, at: number, wall: Wall): House {
-  return renumberWalls(house, roomId, i => (i < at ? i : i + 1), r => ({ ...r, walls: [...r.walls.slice(0, at), wall, ...r.walls.slice(at)] }))
+  return reshapeRoom(house, roomId, i => (i < at ? i : i + 1), r => ({ ...r, walls: [...r.walls.slice(0, at), wall, ...r.walls.slice(at)] }))
 }
 
-/** Delete Wall `i` with its Openings and thickness override; later Walls' ones move down. When the remaining Walls can no longer support the Closure, the Room reopens — the same rule the Close buttons use. */
+/** Delete Wall `i` with its Openings and thickness override; later Walls' ones move down. */
 export function deleteWall(house: House, roomId: string, i: number): House {
-  house = renumberWalls(house, roomId, j => (j < i ? j : j === i ? null : j - 1), r => {
-    const walls = r.walls.filter((_, j) => j !== i)
-    const stillCloses = r.closure !== 'open' && closings(walls).includes(r.closure)
-    return { ...r, walls, closure: stillCloses ? r.closure : 'open' }
-  })
-  const floor = floorOf(house, roomId)
-  const room = floor.rooms.find(r => r.id === roomId)!
-  if (room.closure !== 'open') return house
-  // Reopened: the calculated Wall is gone, and an Opening on it has no Wall left.
-  const count = wallCount(room.walls, room.closure)
-  return changeFloor(house, floor.id, f => (f.openings ? { ...f, openings: f.openings.filter(o => o.room !== roomId || o.wall < count) } : f))
+  return reshapeRoom(house, roomId, j => (j < i ? j : j === i ? null : j - 1), r => ({ ...r, walls: r.walls.filter((_, j) => j !== i) }))
 }
 
-/** Change a Room's Walls, moving its Openings and thickness overrides to their Walls' new indices (null deletes them). */
-function renumberWalls(house: House, roomId: string, to: (i: number) => number | null, change: (room: Room) => Room): House {
+/** Open or close a Room. A Closure its Walls cannot support (see closings) leaves the House unchanged; reopening drops what was on a calculated last Wall. */
+export function setClosure(house: House, roomId: string, closure: Closure): House {
+  const room = floorOf(house, roomId).rooms.find(r => r.id === roomId)!
+  if (closure !== 'open' && !closings(room.walls).includes(closure)) return house
+  return reshapeRoom(house, roomId, i => i, r => ({ ...r, closure }))
+}
+
+/** Drop every Opening and thickness override that names a Wall its Room no longer has, as Houses saved before the Wall operations kept them in range may. */
+export const dropStranded = (house: House): House =>
+  house.floors.flatMap(f => f.rooms).reduce((h, r) => reshapeRoom(h, r.id, i => i, room => room), house)
+
+/**
+ * The one way a Room's Walls or Closure change. Openings and thickness overrides are keyed by Wall index, so each moves
+ * to its Wall's new index (null deletes it). When the Walls can no longer support the Closure, the Room reopens, the
+ * same rule the Close buttons use; then anything past the last Wall, such as on a calculated Wall now gone, is dropped.
+ */
+function reshapeRoom(house: House, roomId: string, to: (i: number) => number | null, change: (room: Room) => Room): House {
   const floor = floorOf(house, roomId)
-  const wallThickness = (room: Room) => Object.fromEntries(Object.entries(room.wallThickness ?? {})
-    .flatMap(([i, t]) => { const j = to(Number(i)); return j === null ? [] : [[j, t]] }))
-  house = changeRoom(house, roomId, r => ({ ...change(r), ...(r.wallThickness && { wallThickness: wallThickness(r) }) }))
+  const before = floor.rooms.find(r => r.id === roomId)!
+  const changed = change(before)
+  const closes = changed.closure === 'open' || closings(changed.walls).includes(changed.closure)
+  const after = { ...changed, closure: closes ? changed.closure : 'open' as const }
+  const count = wallCount(after.walls, after.closure)
+  const index = (i: number) => { const j = to(i); return j === null || j >= count ? null : j }
+  const wallThickness = Object.fromEntries(Object.entries(before.wallThickness ?? {})
+    .flatMap(([i, t]) => { const j = index(Number(i)); return j === null ? [] : [[j, t]] }))
+  house = changeRoom(house, roomId, () => ({ ...after, ...(before.wallThickness && { wallThickness }) }))
   return changeFloor(house, floor.id, f => (f.openings ? { ...f, openings: f.openings.flatMap(o => {
     if (o.room !== roomId) return [o]
-    const wall = to(o.wall)
+    const wall = index(o.wall)
     return wall === null ? [] : [{ ...o, wall }]
   }) } : f))
 }

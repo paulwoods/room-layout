@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, planOutline, referenceOutlines, renameFloor, rotateRoom, updateRoom } from './house'
+import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, planOutline, referenceOutlines, renameFloor, rotateRoom } from './house'
 import { moveRoom } from './walls'
 import { setRoom } from './testing'
 
@@ -15,17 +15,6 @@ test('a named Room added to a Floor starts open, with no Walls', () => {
   const updated = addRoom(house, floor.id, 'Kitchen')
   expect(updated.floors[0].rooms.map(r => [r.name, r.walls, r.closure])).toEqual([['Kitchen', [], 'open']])
   expect(house.floors[0].rooms).toEqual([])
-})
-
-test("updating a Room's closure changes only that Room", () => {
-  let house = createHouse('12 Elm St')
-  const floorId = house.floors[0].id
-  house = addRoom(addRoom(house, floorId, 'Kitchen'), floorId, 'Hall')
-  const [kitchen, hall] = house.floors[0].rooms
-  const walls = [{ length: 120, turn: 'left' as const }, { length: 60, turn: 'left' as const }]
-  house = setRoom(house, kitchen.id, { walls })
-  const updated = updateRoom(house, kitchen.id, { closure: 'calculated' })
-  expect(updated.floors[0].rooms).toEqual([{ ...kitchen, walls, closure: 'calculated' }, hall])
 })
 
 test('Floors can be added and renamed', () => {

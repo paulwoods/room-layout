@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { addRoom, createHouse, type House } from './house'
-import { deleteWall, floorWalls, insertWall, moveRoom, setWall, setWallThickness, SHARED_WALL_MAX, wallThicknesses } from './walls'
+import { deleteWall, dropStranded, floorWalls, insertWall, moveRoom, setClosure, setWall, setWallThickness, SHARED_WALL_MAX, wallThicknesses } from './walls'
 import { putOpening } from './openings'
 import { setRoom } from './testing'
 
@@ -168,4 +168,49 @@ test('a calculated Room whose remaining walk returns to the first Corner reopens
   house = deleteWall(house, kitchen, 2)
   expect(room(house, kitchen)).toMatchObject({ walls: [{ length: 120 }, { length: 120 }], closure: 'open' })
   expect(house.floors[0].openings).toEqual([])
+})
+
+test('reopening a calculated Room drops the Door and thickness override on its calculated Wall', () => {
+  let { house, kitchen } = kitchenAndHall()
+  // The Kitchen's fourth Wall, the calculated one, runs south from (0, 60).
+  house = setWallThickness(setWallThickness(house, kitchen, 3, 8), kitchen, 1, 10)
+  house = putOpening(putOpening(house, { id: 'a', kind: 'door', room: kitchen, wall: 3, offset: 5, width: 30 }),
+    { id: 'b', kind: 'window', room: kitchen, wall: 1, offset: 5, width: 20 })
+  house = setClosure(house, kitchen, 'open')
+  expect(room(house, kitchen)).toMatchObject({ closure: 'open', wallThickness: { 1: 10 } })
+  expect(house.floors[0].openings!.map(o => o.id)).toEqual(['b'])
+})
+
+test("closing a Room changes only that Room, and only to a Closure its Walls support", () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  const two = [{ length: 120, turn: 'left' as const }, { length: 60, turn: 'left' as const }]
+  house = setRoom(house, kitchen, { walls: two, closure: 'open' })
+  // Two Walls can be closed by a calculated third, but not with every Wall measured.
+  expect(setClosure(house, kitchen, 'measured')).toBe(house)
+  const closed = setClosure(house, kitchen, 'calculated')
+  expect(closed.floors[0].rooms).toEqual([{ ...room(house, kitchen), closure: 'calculated' }, room(house, hall)])
+  // East, then straight back to the origin: there is no last Wall left to calculate.
+  const home = setRoom(house, kitchen, { walls: [{ length: 120, turn: 'left', angle: 0 }, { length: 120, turn: 'left' }] })
+  expect(setClosure(home, kitchen, 'calculated')).toBe(home)
+})
+
+test('a Door, Window or thickness override on a Wall the Room does not have is refused', () => {
+  const { house, kitchen } = kitchenAndHall()
+  // The Kitchen has four Walls, the last one calculated: Walls 0 to 3.
+  expect(putOpening(house, { id: 'a', kind: 'door', room: kitchen, wall: 4, offset: 5, width: 30 })).toBe(house)
+  expect(setWallThickness(house, kitchen, 4, 8)).toBe(house)
+  expect(putOpening(house, { id: 'a', kind: 'door', room: kitchen, wall: 3, offset: 5, width: 30 }).floors[0].openings).toHaveLength(1)
+})
+
+test('a House saved with a Door and override stranded past a Room\'s last Wall loads without them', () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  house = setWallThickness(setWallThickness(house, kitchen, 3, 8), kitchen, 1, 10)
+  house = putOpening(putOpening(house, { id: 'a', kind: 'door', room: kitchen, wall: 3, offset: 5, width: 30 }),
+    { id: 'b', kind: 'window', room: hall, wall: 3, offset: 5, width: 20 })
+  // As the old Reopen button left it: open, so its calculated fourth Wall is gone.
+  house = setRoom(house, kitchen, { closure: 'open' })
+  const loaded = dropStranded(house)
+  expect(room(loaded, kitchen).wallThickness).toEqual({ 1: 10 })
+  expect(loaded.floors[0].openings!.map(o => o.id)).toEqual(['b'])
+  expect(room(loaded, hall)).toEqual(room(house, hall))
 })
