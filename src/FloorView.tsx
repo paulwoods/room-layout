@@ -7,7 +7,7 @@ import { floorPlanSvg } from './core/planSvg'
 import { download } from './download'
 import { count } from './format'
 import { FloorPlan } from './FloorPlan'
-import { AddForm } from './NameForms'
+import { AddForm, RenameForm } from './NameForms'
 import { RoomView } from './RoomView'
 
 interface Props {
@@ -22,6 +22,7 @@ interface Props {
 
 export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }: Props) {
   const [referenceId, setReferenceId] = useState('')
+  const [renaming, setRenaming] = useState<string | null>(null)
   const others = house.floors.filter(f => f.id !== floor.id)
   const reference = referenceOutlines(house, referenceId)
 
@@ -69,10 +70,17 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
       <ul className="list">
         {floor.rooms.map(r => (
           <li key={r.id} className="floor">
-            <button className="row" onClick={() => onOpenRoom(r.id)}>
-              {r.name} <small>({count(r.walls.length, 'Wall')})</small>
-            </button>
-            <button aria-label={`Delete ${r.name}`} onClick={() => onChange(deleteRoom(house, r.id))}>✕</button>
+            {renaming === r.id ? (
+              <RenameForm name={r.name} label={`New name for ${r.name}`} onRename={name => onChange(updateRoom(house, r.id, { name }))} onDone={() => setRenaming(null)} />
+            ) : (
+              <>
+                <button className="row" onClick={() => onOpenRoom(r.id)}>
+                  {r.name} <small>({count(r.walls.length, 'Wall')})</small>
+                </button>
+                <button aria-label={`Rename ${r.name}`} onClick={() => setRenaming(r.id)}>✎</button>
+                <button aria-label={`Delete ${r.name}`} onClick={() => onChange(deleteRoom(house, r.id))}>✕</button>
+              </>
+            )}
           </li>
         ))}
       </ul>
