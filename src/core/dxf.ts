@@ -1,12 +1,12 @@
 // DXF export: a Floor Plan as hand-written ASCII DXF (R12), in inches, at the House's shared origin.
 import { planOutline, toPlan, type Floor } from './house'
-import { floorWalls } from './walls'
+import { floorWalls, stubWallBands } from './walls'
 import { floorOpenings } from './openings'
 import { planLabels, upright } from './labels'
 import { inches as display } from './measurement'
 import type { Point } from './room'
 
-const LAYERS = ['ROOMS', 'EXTERNAL-WALLS', 'SHARED-WALLS', 'DOORS', 'WINDOWS', 'ROOM-NAMES', 'WALL-LENGTHS', 'AREAS', 'CEILING-HEIGHTS', 'OPENING-WIDTHS', 'ARCHWAYS', 'FIREPLACES']
+const LAYERS = ['ROOMS', 'EXTERNAL-WALLS', 'SHARED-WALLS', 'DOORS', 'WINDOWS', 'ROOM-NAMES', 'WALL-LENGTHS', 'AREAS', 'CEILING-HEIGHTS', 'OPENING-WIDTHS', 'ARCHWAYS', 'FIREPLACES', 'STUB-WALLS']
 
 const inches = (n: number) => display(n, '"')
 
@@ -43,6 +43,10 @@ export function floorDxf(floor: Floor): string {
         ...(labels.area === null ? [] : text('AREAS', `${labels.area.toFixed(1)} sq ft`, below(1), 4)),
         ...(labels.ceilingHeight === undefined ? [] : text('CEILING-HEIGHTS', `${inches(labels.ceilingHeight)} ceiling`, below(2), 4)),
         ...labels.walls.flatMap(w => text('WALL-LENGTHS', inches(w.length), toPlan(room, w.at), 4, upright(w.angle + room.placement.rotation))),
+        ...stubWallBands(room).flatMap(s => [
+          ...polyline('STUB-WALLS', s.band.map(p => toPlan(room, p)), true),
+          ...text('WALL-LENGTHS', inches(s.length), toPlan(room, s.at), 4, upright(s.angle + room.placement.rotation)),
+        ]),
       ]
     }),
     ...walls.flatMap(w => polyline(w.kind === 'shared' ? 'SHARED-WALLS' : 'EXTERNAL-WALLS', w.band, true)),

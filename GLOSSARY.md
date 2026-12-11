@@ -70,6 +70,10 @@ _Avoid_: Wall opening, passage, doorway, cased opening
 An Opening recessed into one side of a Wall for a fire; shown only in the Room it was entered from.
 _Avoid_: Hearth, chimney breast
 
+**Stub Wall**:
+A short, full-height wall standing square off one of a Room's Walls into the Room, its other end free, partly separating one open space from another; positioned by its near face's distance from the Wall's starting Corner, sized by its length, and as thick as a Shared Wall (4.5″). It belongs to its Room alone and does not change the Room's area.
+_Avoid_: Wing wall, pony wall, half wall, knee wall (a pony wall is short in height, not in length)
+
 **Measurement**:
 A length the user measured in the house and entered by hand, in decimal inches to the nearest tenth.
 _Avoid_: Reading, dimension

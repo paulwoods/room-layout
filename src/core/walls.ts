@@ -1,6 +1,7 @@
 // Walls: a Room's Wall list with its index-keyed data, and the physical walls a Floor Plan draws.
-import { changeFloor, changeRoom, floorOf, planOutline, type Floor, type Placement, type Room, type House } from './house'
-import { closings, dot, plus, round, roundPoint, type Closure, type Point, type Wall, wallCount } from './room'
+import { changeFloor, changeRoom, floorOf, planOutline, type Floor, type Placement, type Room, type House, type StubWall } from './house'
+import { closings, dot, outline, plus, round, roundPoint, type Closure, type Point, type Wall, wallCount } from './room'
+import { upright } from './labels'
 
 export const SHARED_WALL = 4.5
 export const EXTERNAL_WALL = 6.5
@@ -215,7 +216,7 @@ export const dropStranded = (house: House): House =>
   house.floors.flatMap(f => f.rooms).reduce((h, r) => reshapeRoom(h, r.id, i => i, room => room), house)
 
 /**
- * The one way a Room's Walls or Closure change. Openings and thickness overrides are keyed by Wall index, so each moves
+ * The one way a Room's Walls or Closure change. Openings, Stub Walls and thickness overrides are keyed by Wall index, so each moves
  * to its Wall's new index (null deletes it). When the Walls can no longer support the Closure, the Room reopens, the
  * same rule the Close buttons use; then anything past the last Wall, such as on a calculated Wall now gone, is dropped.
  */
@@ -230,10 +231,44 @@ function reshapeRoom(house: House, roomId: string, to: (i: number) => number | n
   const index = (i: number) => { const j = to(i); return j === null || j >= count ? null : j }
   const wallThickness = Object.fromEntries(Object.entries(before.wallThickness ?? {})
     .flatMap(([i, t]) => { const j = index(Number(i)); return j === null ? [] : [[j, t]] }))
-  house = changeRoom(house, roomId, () => ({ ...after, ...(before.wallThickness && { wallThickness }) }))
+  const stubWalls = before.stubWalls?.flatMap(s => { const wall = index(s.wall); return wall === null ? [] : [{ ...s, wall }] })
+  house = changeRoom(house, roomId, () => ({ ...after, ...(before.wallThickness && { wallThickness }), ...(stubWalls && { stubWalls }) }))
   return changeFloor(house, floor.id, f => (f.openings ? { ...f, openings: f.openings.flatMap(o => {
     if (o.room !== roomId) return [o]
     const wall = index(o.wall)
     return wall === null ? [] : [{ ...o, wall }]
   }) } : f))
+}
+
+/** Add a Stub Wall, or replace the one with the same id. A Wall the Room does not have leaves the House unchanged. */
+export function putStubWall(house: House, roomId: string, stub: StubWall): House {
+  if (!hasWall(house, roomId, stub.wall)) return house
+  return changeRoom(house, roomId, r => ({ ...r, stubWalls: [...(r.stubWalls ?? []).filter(s => s.id !== stub.id), stub] }))
+}
+
+export function deleteStubWall(house: House, roomId: string, stubId: string): House {
+  return changeRoom(house, roomId, r => ({ ...r, stubWalls: (r.stubWalls ?? []).filter(s => s.id !== stubId) }))
+}
+
+/** A Stub Wall drawn: its band, and its length label at its middle, in the Room's own coordinates; flagged when it runs past the end of its Wall. */
+export interface StubBand { id: string; length: number; band: Point[]; at: Point; angle: number; overflows: boolean }
+
+export function stubWallBands(room: Room): StubBand[] {
+  const shape = outline(room.walls, room.closure), c = shape.corners
+  // Inside is left of each Wall walked anticlockwise, right walked clockwise; an open Room is walked with the wall on the right.
+  const twiceArea = c.reduce((s, a, i) => { const b = c[(i + 1) % c.length]; return s + a.x * b.y - b.x * a.y }, 0)
+  const side = shape.closed && twiceArea < 0 ? -1 : 1
+  return (room.stubWalls ?? []).flatMap(s => {
+    const a = c[s.wall], b = c[(s.wall + 1) % c.length], length = shape.walls[s.wall]?.length
+    if (!a || !b || length === undefined) return []
+    const t = { x: (b.x - a.x) / (length || 1), y: (b.y - a.y) / (length || 1) }, n = { x: -side * t.y, y: side * t.x }
+    const p = plus(a, t, s.offset), q = plus(a, t, s.offset + SHARED_WALL)
+    return [{
+      id: s.id, length: s.length,
+      band: [p, q, plus(q, n, s.length), plus(p, n, s.length)].map(roundPoint),
+      at: roundPoint(plus(plus(p, t, SHARED_WALL / 2), n, s.length / 2)),
+      angle: upright((Math.atan2(n.y, n.x) * 180) / Math.PI),
+      overflows: s.offset + SHARED_WALL > length,
+    }]
+  })
 }

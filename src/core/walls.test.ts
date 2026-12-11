@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { addRoom, createHouse, type House } from './house'
-import { deleteWall, dropStranded, floorWalls, insertWall, moveRoom, setClosure, setExternalThickness, setWall, setWallThickness, SHARED_WALL_MAX, wallThicknesses } from './walls'
+import { deleteStubWall, deleteWall, dropStranded, putStubWall, stubWallBands, floorWalls, insertWall, moveRoom, setClosure, setExternalThickness, setWall, setWallThickness, SHARED_WALL_MAX, wallThicknesses } from './walls'
 import { putOpening } from './openings'
 import { setRoom } from './testing'
 
@@ -223,4 +223,29 @@ test('setting all External Walls leaves Shared and partly Shared Walls, and the 
   expect(wallThicknesses(after.floors[0], kitchen).map(row => row.thickness)).toEqual([9, 4.5, 9, 9])
   expect(room(after, kitchen).placement).toEqual(room(house, kitchen).placement)
   expect(room(after, hall)).toEqual(room(house, hall))
+})
+
+test('a Stub Wall stands square off its Wall into the Room, 4.5" thick, its near face the given distance from the Corner', () => {
+  let { house, kitchen } = kitchenAndHall()
+  // The Kitchen's south Wall (Wall 1) runs east along y 0; inside is north. Its west Wall (Wall 4) runs south along x 0; inside is east.
+  house = putStubWall(house, kitchen, { id: 's', wall: 0, offset: 40, length: 24 })
+  house = putStubWall(house, kitchen, { id: 'w', wall: 3, offset: 0, length: 30 })
+  expect(stubWallBands(room(house, kitchen))).toEqual([
+    { id: 's', length: 24, band: [{ x: 40, y: 0 }, { x: 44.5, y: 0 }, { x: 44.5, y: 24 }, { x: 40, y: 24 }], at: { x: 42.3, y: 12 }, angle: 90, overflows: false },
+    { id: 'w', length: 30, band: [{ x: 0, y: 60 }, { x: 0, y: 55.5 }, { x: 30, y: 55.5 }, { x: 30, y: 60 }], at: { x: 15, y: 57.8 }, angle: 0, overflows: false },
+  ])
+  // Placed so it runs past the end of its Wall: flagged, still kept.
+  house = putStubWall(house, kitchen, { id: 's', wall: 0, offset: 118, length: 24 })
+  expect(stubWallBands(room(house, kitchen)).find(b => b.id === 's')!.overflows).toBe(true)
+  expect(room(deleteStubWall(house, kitchen, 's'), kitchen).stubWalls!.map(s => s.id)).toEqual(['w'])
+})
+
+test("Stub Walls follow their Wall's index as Walls are inserted and deleted, and one on a Wall the Room does not have is refused", () => {
+  let { house, kitchen } = kitchenAndHall()
+  house = putStubWall(house, kitchen, { id: 's', wall: 1, offset: 10, length: 20 })
+  expect(putStubWall(house, kitchen, { id: 'x', wall: 9, offset: 0, length: 20 })).toBe(house)
+  house = insertWall(house, kitchen, 0, { length: 10, turn: 'left' })
+  expect(room(house, kitchen).stubWalls).toEqual([{ id: 's', wall: 2, offset: 10, length: 20 }])
+  house = deleteWall(house, kitchen, 2)
+  expect(room(house, kitchen).stubWalls).toEqual([])
 })

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { addFloor, addRoom, createHouse, rotateRoom } from './house'
-import { moveRoom, setWallThickness } from './walls'
+import { moveRoom, putStubWall, setWallThickness } from './walls'
 import { putOpening } from './openings'
 import { setRoom } from './testing'
 import { parseSaveFile, toSaveFile } from './saveFile'
@@ -16,6 +16,7 @@ test('a save-file round-trips to an identical House', () => {
   house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 0, offset: 12.5, width: 32 })
   house = putOpening(house, { id: 'a', kind: 'archway', room: kitchen, wall: 1, offset: 5, width: 36 })
   house = putOpening(house, { id: 'f', kind: 'fireplace', room: kitchen, wall: 2, offset: 20, width: 48 })
+  house = putStubWall(house, kitchen, { id: 's', wall: 1, offset: 0, length: 24 })
   expect(parseSaveFile(toSaveFile(house))).toEqual(house)
 })
 
@@ -27,6 +28,8 @@ test.each([
   ['a Room with an unknown Closure', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "done", "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": []}]}]}}'],
   ['a Room with no placement', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "walls": []}]}]}}'],
   ['a text lock', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "placement": {"x": 0, "y": 0, "rotation": 0, "locked": "yes"}, "walls": []}]}]}}'],
+  ['a Stub Wall with a text length', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": [{"length": 120, "turn": "left"}], "stubWalls": [{"id": "s", "wall": 0, "offset": 0, "length": "24"}]}]}]}}'],
+  ['a Stub Wall on a Wall that is not there', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": [{"length": 120, "turn": "left"}], "stubWalls": [{"id": "s", "wall": 3, "offset": 0, "length": 24}]}]}]}}'],
   ['a Room rotated 45°', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "placement": {"x": 0, "y": 0, "rotation": 45}, "walls": []}]}]}}'],
   ['a text ceiling height', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "ceilingHeight": "96", "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": []}]}]}}'],
   ['a text Wall thickness', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "wallThickness": {"1": "8"}, "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": []}]}]}}'],

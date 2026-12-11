@@ -21,7 +21,7 @@ export function ShowLabels({ show, onChange, walls = false }: { show: Shown; onC
   const swatches = [
     ...(Object.keys(OPENING_NAMES) as (keyof typeof OPENING_NAMES)[]).map(k =>
       [OPENING_NAMES[k], walls ? OPENING_COLOURS[k].fill : OPENING_COLOURS[k].stroke, OPENING_COLOURS[k].stroke] as const),
-    ...(walls ? [['External Wall', WALL_COLOURS.external, WALL_COLOURS.external], ['Shared Wall', WALL_COLOURS.shared, WALL_COLOURS.shared]] as const : []),
+    ...(walls ? [['External Wall', WALL_COLOURS.external, WALL_COLOURS.external], ['Shared / Stub Wall', WALL_COLOURS.shared, WALL_COLOURS.shared]] as const : []),
   ]
   return (
     <>

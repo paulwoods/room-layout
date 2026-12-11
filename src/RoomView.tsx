@@ -1,10 +1,10 @@
 import { createContext, useContext, useRef, useState, type FormEvent } from 'react'
 import { planLabels, type Shown } from './core/labels'
-import type { Opening, Room } from './core/house'
+import type { Opening, Room, StubWall } from './core/house'
 import type { PlanOpening, RoomOpening } from './core/openings'
 import { parseAngle, parseDistance, parseMeasurement } from './core/measurement'
 import { CLOSURE_GAP_LIMIT, closings, outline, type Closure, type Wall } from './core/room'
-import type { PlanWall, WallRow } from './core/walls'
+import { stubWallBands, type PlanWall, type StubBand, type WallRow } from './core/walls'
 import { OutlineDrawing } from './OutlineDrawing'
 import { ShowLabels } from './ShowLabels'
 import { WallThicknesses } from './WallThicknesses'
@@ -29,6 +29,8 @@ interface Props {
   /** This Room's Openings, measured from its side, including those entered from the other side of a Shared Wall. */
   openings: RoomOpening[]
   bands: { walls: PlanWall[]; openings: PlanOpening[] }
+  onStubWall: (stub: StubWall, editing?: string) => void
+  onDeleteStubWall: (id: string) => void
   onOpening: (opening: Opening, editing?: string) => void
   onDeleteOpening: (id: string) => void
   /** One row per Wall, as the Floor Plan draws them: empty while the Room is open. */
@@ -41,7 +43,7 @@ interface Props {
   onBack: () => void
 }
 
-export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWall, onDeleteWall, openings, bands, onOpening, onDeleteOpening, wallThicknesses, onWallThickness, onAllExternal, show, onShow, back, onBack }: Props) {
+export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWall, onDeleteWall, openings, bands, onStubWall, onDeleteStubWall, onOpening, onDeleteOpening, wallThicknesses, onWallThickness, onAllExternal, show, onShow, back, onBack }: Props) {
   const [next, setNext] = useState('')
   const [insertAfter, setInsertAfter] = useState<number | null>(null)
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
@@ -49,6 +51,7 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
   const nextInput = useRef<HTMLInputElement>(null)
   const rewinds = useContext(Rewinds)
   const { walls, closure } = room
+  const stubs = stubWallBands(room)
   const shape = outline(walls, closure)
   const nextLength = parseMeasurement(next)
   const closable = closings(walls)
@@ -83,7 +86,7 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
       </div>
       <div className="drawing">
         <ShowLabels show={show} onChange={onShow} walls={shape.closed} />
-        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} bands={bands} show={show} />
+        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} bands={bands} stubs={stubs} show={show} />
       </div>
       <fieldset className="forms" disabled={room.placement.locked}>
         {room.placement.locked && <p>🔒 Locked: unlock it on the Floor Plan to change it.</p>}
@@ -207,6 +210,10 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
         {shape.walls.length > 0 && (
           <Openings roomId={room.id} wallCount={shape.walls.length} openings={openings} onOpening={onOpening} onDelete={onDeleteOpening} />
         )}
+
+        {shape.walls.length > 0 && (
+          <StubWalls wallCount={shape.walls.length} stubWalls={room.stubWalls ?? []} bands={stubs} onStubWall={onStubWall} onDelete={onDeleteStubWall} />
+        )}
       </fieldset>
     </main>
   )
@@ -286,6 +293,67 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
         <input inputMode="decimal" placeholder="from Corner" aria-label="New Opening: distance from the Wall's starting Corner in inches" value={offset} onChange={e => setOffset(e.target.value)} aria-invalid={offset !== '' && newOffset === null} />
         <input inputMode="decimal" placeholder="width" aria-label="New Opening: width in inches" value={width} onChange={e => setWidth(e.target.value)} aria-invalid={width !== '' && newWidth === null} />
         <button disabled={newOffset === null || newWidth === null}>Add {KINDS[kind]}</button>
+      </form>
+    </section>
+  )
+}
+
+/** Stub Walls: each standing square off a Wall, placed by its near face's distance from the Wall's starting Corner, and its length. */
+function StubWalls({ wallCount, stubWalls, bands, onStubWall, onDelete }: {
+  wallCount: number
+  stubWalls: StubWall[]
+  bands: StubBand[]
+  onStubWall: (stub: StubWall, editing?: string) => void
+  onDelete: (id: string) => void
+}) {
+  const rewinds = useContext(Rewinds)
+  const [wall, setWall] = useState(0)
+  const [offset, setOffset] = useState('')
+  const [length, setLength] = useState('')
+  const newOffset = parseDistance(offset), newLength = parseMeasurement(length)
+  const wallOptions = Array.from({ length: wallCount }, (_, i) => <option key={i} value={i}>Wall {i + 1}</option>)
+
+  function add(event: FormEvent) {
+    event.preventDefault()
+    if (newOffset === null || newLength === null) return
+    onStubWall({ id: crypto.randomUUID(), wall, offset: newOffset, length: newLength })
+    setOffset('')
+    setLength('')
+  }
+
+  const field = (s: StubWall, key: 'offset' | 'length', label: string) => (
+    <input
+      inputMode="decimal"
+      aria-label={`Stub Wall on Wall ${s.wall + 1}: ${label} in inches`}
+      defaultValue={s[key]}
+      {...oneUndoStep}
+      onChange={e => {
+        const value = (key === 'offset' ? parseDistance : parseMeasurement)(e.target.value)
+        e.target.setAttribute('aria-invalid', String(value === null))
+        if (value !== null) onStubWall({ ...s, [key]: value }, editing(`${s.id} ${key}`))
+      }}
+    />
+  )
+
+  return (
+    <section className="openings">
+      <h2>Stub Walls</h2>
+      <ol className="walls">
+        {stubWalls.map(s => (
+          <li key={`${s.id}-${rewinds}`}>
+            <select aria-label="Stub Wall's Wall" value={s.wall} onChange={e => onStubWall({ ...s, wall: Number(e.target.value) })}>{wallOptions}</select>
+            <button aria-label={`Delete Stub Wall on Wall ${s.wall + 1}`} onClick={() => onDelete(s.id)}>✕</button>
+            <label>from Corner {field(s, 'offset', 'distance from the starting Corner')}</label>
+            <label>length {field(s, 'length', 'length')}</label>
+            {bands.find(b => b.id === s.id)?.overflows && <p className="gap too-big">Runs past the end of its Wall — worth re-measuring</p>}
+          </li>
+        ))}
+      </ol>
+      <form onSubmit={add} className="add-opening">
+        <select aria-label="New Stub Wall's Wall" value={wall} onChange={e => setWall(Number(e.target.value))}>{wallOptions}</select>
+        <input inputMode="decimal" placeholder="from Corner" aria-label="New Stub Wall: distance from the Wall's starting Corner in inches" value={offset} onChange={e => setOffset(e.target.value)} aria-invalid={offset !== '' && newOffset === null} />
+        <input inputMode="decimal" placeholder="length" aria-label="New Stub Wall: length in inches" value={length} onChange={e => setLength(e.target.value)} aria-invalid={length !== '' && newLength === null} />
+        <button disabled={newOffset === null || newLength === null}>Add Stub Wall</button>
       </form>
     </section>
   )

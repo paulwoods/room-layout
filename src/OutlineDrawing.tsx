@@ -3,15 +3,15 @@ import { centreLines, upright, wallText, type PlanLabels, type Shown } from './c
 import { inches } from './core/measurement'
 import { OPENING_COLOURS, WALL_COLOURS } from './core/planSvg'
 import type { PlanOpening } from './core/openings'
-import type { PlanWall } from './core/walls'
+import type { PlanWall, StubBand } from './core/walls'
 import { bounds, type Outline } from './core/room'
 
 /**
  * The Room outline and its plan labels, scaled to fit. Plan y points up; SVG y points down, so y is negated.
  * A closed Room's walls and Openings are drawn as bands, as on the Floor Plan; an open Room's Openings as strokes along its Walls.
  */
-export function OutlineDrawing({ outline, labels, openings, bands, show }: {
-  outline: Outline; labels: PlanLabels; openings: Opening[]; bands: { walls: PlanWall[]; openings: PlanOpening[] }; show: Shown
+export function OutlineDrawing({ outline, labels, openings, bands, stubs, show }: {
+  outline: Outline; labels: PlanLabels; openings: Opening[]; bands: { walls: PlanWall[]; openings: PlanOpening[] }; stubs: StubBand[]; show: Shown
 }) {
   const points = outline.corners.map(c => ({ x: c.x, y: -c.y }))
   const svgPoints = (band: Outline['corners']) => band.map(p => `${p.x},${-p.y}`).join(' ')
@@ -30,6 +30,7 @@ export function OutlineDrawing({ outline, labels, openings, bands, show }: {
     <svg className="outline" viewBox={`${minX} ${minY} ${width} ${height}`} role="img" aria-label="Room outline">
       {bands.walls.map((w, i) => <polygon key={i} className="wall" fill={WALL_COLOURS[w.kind]} points={svgPoints(w.band)} />)}
       {outline.closed ? <polygon className="room" points={d} /> : <polyline points={d} />}
+      {stubs.map(s => <polygon key={s.id} className="wall" fill={WALL_COLOURS.shared} points={svgPoints(s.band)} />)}
       {show.startCorner && <circle cx={0} cy={0} r={font / 4} />}
       {openings.map(o => {
         // Each Opening as a thick stroke along its Wall, from its distance to its distance plus width.
@@ -63,6 +64,9 @@ export function OutlineDrawing({ outline, labels, openings, bands, show }: {
           const step = bands.walls.length ? (Math.sign(n.x * (middle.x - at.x) + n.y * (middle.y - at.y)) || 1) * text * 0.6 : 0
           return <text key={i} transform={`translate(${at.x + n.x * step} ${at.y + n.y * step}) rotate(${-w.angle})`}>{wallText(i, w.length, show)}</text>
         })}
+        {show.wallLength && stubs.map(s => (
+          <text key={s.id} fontSize={text * 0.8} transform={`translate(${s.at.x} ${-s.at.y}) rotate(${-s.angle})`}>{inches(s.length)}</text>
+        ))}
         <text className="room-label" x={labels.at.x} y={-labels.at.y - ((centre.length - 1) * text * 1.2) / 2}>
           {centre.map(([kind, line], i) => <tspan key={kind} className={kind} x={labels.at.x} dy={i ? text * 1.2 : 0}>{line}</tspan>)}
         </text>

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { floorDxf } from './dxf'
 import { addFloor, addRoom, createHouse, rotateRoom, type House } from './house'
-import { moveRoom } from './walls'
+import { moveRoom, putStubWall } from './walls'
 import { putOpening } from './openings'
 import { setRoom } from './testing'
 
@@ -102,6 +102,15 @@ test('a Fireplace is on the fireplaces layer', () => {
   const dxf = parse(floorDxf(house.floors[0]))
   expect(dxf.layers).toContain('FIREPLACES')
   expect(dxf.on('FIREPLACES')).toHaveLength(1)
+})
+
+test('a Stub Wall is on the stub walls layer at its plan position, its length on the wall lengths layer', () => {
+  let house = kitchenAndHall()
+  // The Hall sits at (124.5, 10); a 20" Stub Wall stands north off its south Wall, 10" from the Corner.
+  house = putStubWall(house, house.floors[0].rooms[1].id, { id: 's', wall: 0, offset: 10, length: 20 })
+  const dxf = parse(floorDxf(house.floors[0]))
+  expect(dxf.on('STUB-WALLS')).toEqual([{ layer: 'STUB-WALLS', closed: true, points: [{ x: 134.5, y: 10 }, { x: 139, y: 10 }, { x: 139, y: 30 }, { x: 134.5, y: 30 }] }])
+  expect(dxf.texts).toContainEqual({ layer: 'WALL-LENGTHS', text: '20.0"', x: 136.8, y: 20, angle: 90 })
 })
 
 test('each kind of label is on its own layer, at plan position', () => {

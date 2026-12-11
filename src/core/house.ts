@@ -13,6 +13,18 @@ export interface Room {
   placement: Placement
   /** Thickness overrides in inches, by Wall index in the closed outline; unset Walls take the default. */
   wallThickness?: Record<number, number>
+  /** Unset on Rooms saved before Stub Walls existed. */
+  stubWalls?: StubWall[]
+}
+
+/** A short wall standing square off one of its Room's Walls, into the Room, its other end free; as thick as a Shared Wall. */
+export interface StubWall {
+  id: string
+  wall: number
+  /** Inches from the Wall's starting Corner to the Stub Wall's nearer face. */
+  offset: number
+  /** How far it stands out from the Wall, in inches. */
+  length: number
 }
 
 /** Where a Room sits on its Floor Plan: its first Corner's plan position, and its rotation anticlockwise in 90° steps. */
@@ -20,7 +32,7 @@ export interface Placement {
   x: number
   y: number
   rotation: 0 | 90 | 180 | 270
-  /** Locked: nothing about the Room (placement, name, Walls, Openings) changes, and it cannot be deleted, until unlocked; unset means unlocked. */
+  /** Locked: nothing about the Room (placement, name, Walls, Openings, Stub Walls) changes, and it cannot be deleted, until unlocked; unset means unlocked. */
   locked?: boolean
 }
 

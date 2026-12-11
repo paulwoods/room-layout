@@ -1,5 +1,5 @@
 // Save-file: one House per file, for moving a House between devices (ADR-0001).
-import type { Floor, House, Opening, Placement, Room } from './house'
+import type { Floor, House, Opening, Placement, Room, StubWall } from './house'
 import { wallCount, type Wall } from './room'
 
 const FORMAT = 'room-layout'
@@ -33,10 +33,12 @@ const isWall = (w: any): w is Wall =>
 const isPlacement = (p: any): p is Placement =>
   Number.isFinite(p?.x) && Number.isFinite(p.y) && [0, 90, 180, 270].includes(p.rotation)
   && (p.locked === undefined || typeof p.locked === 'boolean')
+const isStubWall = (s: any): s is StubWall => isText(s?.id) && Number.isInteger(s.wall) && s.wall >= 0 && isLength(s.offset) && isLength(s.length)
 const isRoom = (r: any): r is Room =>
   isNamed(r) && ['open', 'calculated', 'measured'].includes(r.closure) && Array.isArray(r.walls) && r.walls.every(isWall)
   && isPlacement(r.placement) && (r.ceilingHeight === undefined || isLength(r.ceilingHeight))
   && (r.wallThickness === undefined || (typeof r.wallThickness === 'object' && r.wallThickness !== null && Object.values(r.wallThickness).every(isLength)))
+  && (r.stubWalls === undefined || (Array.isArray(r.stubWalls) && r.stubWalls.every(isStubWall)))
 const isOpening = (o: any): o is Opening =>
   isText(o?.id) && ['door', 'window', 'archway', 'fireplace'].includes(o.kind) && isText(o.room) && Number.isInteger(o.wall) && o.wall >= 0
   && isLength(o.offset) && isLength(o.width)
@@ -44,9 +46,9 @@ const isFloor = (f: any): f is Floor => isNamed(f) && Array.isArray(f.rooms) && 
   && (f.openings === undefined || (Array.isArray(f.openings) && f.openings.every(isOpening)))
 const isHouse = (h: any): h is House => isNamed(h) && Array.isArray(h.floors) && h.floors.length > 0 && h.floors.every(isFloor)
 
-/** Every Opening points at a Wall that still exists on the Room it was entered from — the range every draw path already assumes. */
+/** Every Opening and Stub Wall points at a Wall that still exists on its Room — the range every draw path already assumes. */
 const isIntact = (h: House): boolean =>
   h.floors.every(f => (f.openings ?? []).every(o => {
     const room = f.rooms.find(r => r.id === o.room)
     return !!room && o.wall < wallCount(room.walls, room.closure)
-  }))
+  }) && f.rooms.every(r => (r.stubWalls ?? []).every(s => s.wall < wallCount(r.walls, r.closure))))
