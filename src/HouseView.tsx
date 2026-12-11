@@ -10,15 +10,18 @@ interface Props {
   house: House
   onChange: (house: House, editing?: string) => void
   onDelete: () => void
+  /** The open Floor and Room, if any, as the URL gives them. */
+  floorId?: string
+  roomId?: string
+  onOpen: (to: { floor: string, room?: string }) => void
   onBack: () => void
 }
 
-export function HouseView({ house, onChange, onDelete, onBack }: Props) {
-  const [floorId, setFloorId] = useState<string | null>(null)
+export function HouseView({ house, onChange, onDelete, floorId, roomId, onOpen, onBack }: Props) {
   const [renaming, setRenaming] = useState<string | null>(null)
 
   const floor = house.floors.find(f => f.id === floorId)
-  if (floor) return <FloorView house={house} floor={floor} onChange={onChange} onBack={() => setFloorId(null)} />
+  if (floor) return <FloorView house={house} floor={floor} onChange={onChange} roomId={roomId} onOpenRoom={room => onOpen({ floor: floor.id, room })} onBack={onBack} />
 
   function confirmDeleteFloor(f: Floor) {
     const rooms = f.rooms.length ? ` and its ${count(f.rooms.length, 'Room')}` : ''
@@ -44,7 +47,7 @@ export function HouseView({ house, onChange, onDelete, onBack }: Props) {
               <RenameForm name={f.name} label={`New name for ${f.name}`} onRename={name => onChange(renameFloor(house, f.id, name))} onDone={() => setRenaming(null)} />
             ) : (
               <>
-                <button className="row" onClick={() => setFloorId(f.id)}>
+                <button className="row" onClick={() => onOpen({ floor: f.id })}>
                   {f.name} <small>({count(f.rooms.length, 'Room')})</small>
                 </button>
                 <button aria-label={`Move ${f.name} up`} disabled={i === 0} onClick={() => onChange(moveFloor(house, f.id, -1))}>↑</button>

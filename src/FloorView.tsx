@@ -15,11 +15,12 @@ interface Props {
   floor: Floor
   /** `editing` names the field being typed into, so a run of keystrokes is one undo step. */
   onChange: (house: House, editing?: string) => void
+  roomId?: string
+  onOpenRoom: (roomId: string) => void
   onBack: () => void
 }
 
-export function FloorView({ house, floor, onChange, onBack }: Props) {
-  const [roomId, setRoomId] = useState<string | null>(null)
+export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }: Props) {
   const [referenceId, setReferenceId] = useState('')
   const others = house.floors.filter(f => f.id !== floor.id)
   const reference = referenceOutlines(house, referenceId)
@@ -38,7 +39,7 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
         onOpening={(o, editing) => onChange(putOpening(house, o), editing)}
         onDeleteOpening={id => onChange(deleteOpening(house, id))}
         back={floor.name}
-        onBack={() => setRoomId(null)}
+        onBack={onBack}
       />
     )
   }
@@ -68,7 +69,7 @@ export function FloorView({ house, floor, onChange, onBack }: Props) {
       <ul className="list">
         {floor.rooms.map(r => (
           <li key={r.id} className="floor">
-            <button className="row" onClick={() => setRoomId(r.id)}>
+            <button className="row" onClick={() => onOpenRoom(r.id)}>
               {r.name} <small>({count(r.walls.length, 'Wall')})</small>
             </button>
             <button aria-label={`Delete ${r.name}`} onClick={() => onChange(deleteRoom(house, r.id))}>✕</button>

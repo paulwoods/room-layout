@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createHouse, type House } from './core/house'
 import { record, redo, startHistory, undo, type History } from './core/history'
 import { parseSaveFile } from './core/saveFile'
+import { parentRoute, parseRoute, placeTitle, resolve, routePath, type Route } from './core/route'
 import { deleteHouse, loadHouses, saveHouse } from './storage'
 import { HouseView } from './HouseView'
 import { Rewinds } from './RoomView'
@@ -10,12 +11,49 @@ import { count } from './format'
 
 export function App() {
   const [houses, setHouses] = useState<House[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [route, setRoute] = useState(() => parseRoute(location.pathname))
+  // Set when the URL the app was opened at leads nowhere; any navigation clears it.
+  const [lost, setLost] = useState(false)
   // The open House, with its undo history for this visit.
   const [history, setHistory] = useState<History | null>(null)
   // Counts undos and redos, so inputs that keep their own text remount to show the restored values.
   const [rewinds, setRewinds] = useState(0)
 
-  useEffect(() => { loadHouses().then(setHouses) }, [])
+  useEffect(() => {
+    loadHouses().then(hs => {
+      setHouses(hs)
+      setLost(!!resolve(hs, route).missing)
+      setLoaded(true)
+    })
+    const onPop = () => { setRoute(parseRoute(location.pathname)); setLost(false) }
+    addEventListener('popstate', onPop)
+    return () => removeEventListener('popstate', onPop)
+  }, [])
+
+  const place = resolve(houses, route)
+
+  // The undo history belongs to one visit to a House: it starts afresh whenever a different House is opened.
+  if (loaded && place.house?.id !== history?.present.id) setHistory(place.house ? startHistory(place.house) : null)
+
+  useEffect(() => {
+    if (!loaded) return
+    document.title = lost ? 'Not found · Room Layout' : placeTitle(place)
+    // Mid-visit, something removed (by an undo, or Forward to a deleted Room) drops back to its parent.
+    if (!lost && location.pathname !== routePath(place.route)) go(place.route, 'replace')
+  })
+
+  /** 'down' marks the entry, so going up from it can be the browser's own Back. */
+  function go(to: Route, how: 'down' | 'push' | 'replace') {
+    window.history[how === 'replace' ? 'replaceState' : 'pushState'](how === 'down' ? { down: true } : null, '', routePath(to))
+    setRoute(to)
+    setLost(false)
+  }
+
+  function up() {
+    if (window.history.state?.down) window.history.back()
+    else go(parentRoute(place.route), 'push')
+  }
 
   async function updateHouse(house: House, editing?: string) {
     setHistory(h => h && record(h, house, editing))
@@ -42,7 +80,7 @@ export function App() {
   async function removeHouse(id: string) {
     await deleteHouse(id)
     setHouses(hs => hs.filter(h => h.id !== id))
-    setHistory(null)
+    go({}, 'replace')
   }
 
   async function importHouse(input: HTMLInputElement) {
@@ -64,6 +102,19 @@ export function App() {
     setHouses(hs => [...hs, house])
   }
 
+  if (!loaded) return null
+
+  if (lost) {
+    const back = place.floor?.name ?? place.house?.name ?? 'Houses'
+    return (
+      <main>
+        <button className="back" onClick={() => go(place.route, 'replace')}>‹ {back}</button>
+        <h1>Not found</h1>
+        <p>This {place.missing} isn't in this browser.</p>
+      </main>
+    )
+  }
+
   const house = history?.present
   if (house) {
     return (
@@ -72,7 +123,8 @@ export function App() {
           <button aria-label="Undo" disabled={!history.past.length} onClick={() => step(undo)}>↶</button>
           <button aria-label="Redo" disabled={!history.future.length} onClick={() => step(redo)}>↷</button>
         </div>
-        <HouseView house={house} onChange={updateHouse} onDelete={() => removeHouse(house.id)} onBack={() => setHistory(null)} />
+        <HouseView house={house} onChange={updateHouse} onDelete={() => removeHouse(house.id)}
+          floorId={place.route.floor} roomId={place.route.room} onOpen={to => go({ house: house.id, ...to }, 'down')} onBack={up} />
       </Rewinds.Provider>
     )
   }
@@ -83,7 +135,7 @@ export function App() {
       <ul className="list">
         {houses.map(h => (
           <li key={h.id}>
-            <button className="row" onClick={() => setHistory(startHistory(h))}>
+            <button className="row" onClick={() => go({ house: h.id }, 'down')}>
               {h.name} <small>({count(h.floors.length, 'Floor')})</small>
             </button>
           </li>
