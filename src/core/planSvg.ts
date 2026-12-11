@@ -41,7 +41,7 @@ function draw(floor: Floor, reference: Outline[], show: Shown, selected?: string
       return [
         `<g data-room="${escape(room.id)}"${room.id === selected ? ' class="selected"' : ''}>`,
         shape(o, `class="room" fill="${o.closed ? '#e8eef6' : 'none'}" fill-opacity=".85" stroke="#1f3a5f"`),
-        o.corners[0] ? `<circle cx="${o.corners[0].x}" cy="${-o.corners[0].y || 0}" r="${font / 4}" fill="#c0392b"/>` : '',
+        show.startCorner && o.corners[0] ? `<circle cx="${o.corners[0].x}" cy="${-o.corners[0].y || 0}" r="${font / 4}" fill="#c0392b"/>` : '',
         // Placed as in the DXF: the first line at the Room's centre, the rest below it; the name, when shown, is the first.
         ...centreLines(labels, show).map(([kind, line], i) => label(kind, line, i ? below(i) : at, kind === 'name' ? text : text * 0.8)),
         ...labels.walls.map((w, i) => {

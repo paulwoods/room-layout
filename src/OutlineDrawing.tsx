@@ -21,7 +21,7 @@ export function OutlineDrawing({ outline, labels, openings, show }: { outline: O
   return (
     <svg className="outline" viewBox={`${minX} ${minY} ${width} ${height}`} role="img" aria-label="Room outline">
       {outline.closed ? <polygon points={d} /> : <polyline points={d} />}
-      <circle cx={0} cy={0} r={font / 4} />
+      {show.startCorner && <circle cx={0} cy={0} r={font / 4} />}
       {openings.map(o => {
         // Each Opening as a thick stroke along its Wall, from its distance to its distance plus width.
         const a = points[o.wall], b = points[(o.wall + 1) % points.length]

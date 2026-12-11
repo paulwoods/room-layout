@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { addRoom, deleteRoom, referenceOutlines, rotateRoom, updateRoom, type Floor, type House } from './core/house'
-import { deleteWall, insertWall, moveRoom, setClosure, setWall, setWallThickness } from './core/walls'
+import { deleteWall, insertWall, moveRoom, setClosure, setExternalThickness, setWall, setWallThickness, wallThicknesses } from './core/walls'
 import { deleteOpening, putOpening, roomOpenings } from './core/openings'
 import { floorDxf } from './core/dxf'
 import { floorPlanSvg } from './core/planSvg'
@@ -43,6 +43,9 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
         openings={roomOpenings(floor, room.id)}
         onOpening={(o, editing) => onChange(putOpening(house, o), editing)}
         onDeleteOpening={id => onChange(deleteOpening(house, id))}
+        wallThicknesses={wallThicknesses(floor, room.id)}
+        onWallThickness={(wall, thickness) => onChange(setWallThickness(house, room.id, wall, thickness))}
+        onAllExternal={thickness => onChange(setExternalThickness(house, room.id, thickness))}
         show={show}
         onShow={setShow}
         back={floor.name}
@@ -76,6 +79,7 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
           roomId={selected}
           onRotate={id => onChange(rotateRoom(house, id))}
           onWallThickness={(id, wall, thickness) => onChange(setWallThickness(house, id, wall, thickness))}
+          onAllExternal={(id, thickness) => onChange(setExternalThickness(house, id, thickness))}
         />
         <ul className="list">
           {floor.rooms.map(r => (

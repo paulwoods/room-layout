@@ -157,6 +157,12 @@ export function setWallThickness(house: House, roomId: string, wall: number, thi
   return changeRoom(house, roomId, r => ({ ...r, placement: { ...r.placement, x: round(at.x), y: round(at.y) } }))
 }
 
+/** Set every External Wall of a Room to one thickness, once. A Wall with any Shared stretch is left alone: changing it would move the Room. */
+export function setExternalThickness(house: House, roomId: string, thickness: number): House {
+  const external = wallThicknesses(floorOf(house, roomId), roomId).filter(row => row.kinds.every(k => k === 'external'))
+  return changeRoom(house, roomId, r => ({ ...r, wallThickness: { ...r.wallThickness, ...Object.fromEntries(external.map(row => [row.wall, thickness])) } }))
+}
+
 /** One row of a Floor Plan's thickness panel: one per Wall, however its stretches are drawn. */
 export interface WallRow {
   wall: number

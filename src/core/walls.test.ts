@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { addRoom, createHouse, type House } from './house'
-import { deleteWall, dropStranded, floorWalls, insertWall, moveRoom, setClosure, setWall, setWallThickness, SHARED_WALL_MAX, wallThicknesses } from './walls'
+import { deleteWall, dropStranded, floorWalls, insertWall, moveRoom, setClosure, setExternalThickness, setWall, setWallThickness, SHARED_WALL_MAX, wallThicknesses } from './walls'
 import { putOpening } from './openings'
 import { setRoom } from './testing'
 
@@ -213,4 +213,14 @@ test('a House saved with a Door and override stranded past a Room\'s last Wall l
   expect(room(loaded, kitchen).wallThickness).toEqual({ 1: 10 })
   expect(loaded.floors[0].openings!.map(o => o.id)).toEqual(['b'])
   expect(room(loaded, hall)).toEqual(room(house, hall))
+})
+
+test('setting all External Walls leaves Shared and partly Shared Walls, and the Room, where they were', () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  // The Hall shares part of the Kitchen's east Wall (1), so only Walls 0, 2 and 3 are wholly External.
+  house = moveRoom(house, hall, 125, 10)
+  const after = setExternalThickness(house, kitchen, 9)
+  expect(wallThicknesses(after.floors[0], kitchen).map(row => row.thickness)).toEqual([9, 4.5, 9, 9])
+  expect(room(after, kitchen).placement).toEqual(room(house, kitchen).placement)
+  expect(room(after, hall)).toEqual(room(house, hall))
 })

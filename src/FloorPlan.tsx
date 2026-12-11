@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { planOutline, type Floor, type Room } from './core/house'
-import { wallThicknesses } from './core/walls'
 import { floorPlanBody } from './core/planSvg'
 import type { Shown } from './core/labels'
-import { parseMeasurement } from './core/measurement'
 import { bounds, type Outline, type Point } from './core/room'
+import { wallThicknesses } from './core/walls'
+import { WallThicknesses } from './WallThicknesses'
 
 interface Props {
   floor: Floor
@@ -131,36 +131,23 @@ export function FloorPlan({ floor, reference, show, selected, onSelect, onMove }
 }
 
 /** The Room selected on the Floor Plan: rotate it, and set the thickness of each of its Walls. */
-export function SelectedRoom({ floor, roomId, onRotate, onWallThickness }: {
+export function SelectedRoom({ floor, roomId, onRotate, onWallThickness, onAllExternal }: {
   floor: Floor
   roomId: string | null
   onRotate: (roomId: string) => void
   onWallThickness: (roomId: string, wall: number, thickness: number) => void
+  onAllExternal: (roomId: string, thickness: number) => void
 }) {
   const selectedRoom = floor.rooms.find(r => r.id === roomId)
   if (!selectedRoom) return null
   return (
     <>
       <button className="rotate" onClick={() => onRotate(selectedRoom.id)}>⟲ Rotate {selectedRoom.name} 90°</button>
-      <ol className="walls">
-        {wallThicknesses(floor, selectedRoom.id).map(row => (
-          <li key={`${selectedRoom.id}-${row.wall}`}>
-            <span className="n">{row.wall + 1}</span>
-            <span className="kind">{row.kinds.map(k => (k === 'shared' ? 'Shared Wall' : 'External Wall')).join(' · ')}</span>
-            <input
-              className="thickness"
-              inputMode="decimal"
-              aria-label={`Wall ${row.wall + 1} thickness in inches`}
-              defaultValue={row.thickness}
-              onBlur={e => {
-                const thickness = parseMeasurement(e.target.value)
-                e.target.setAttribute('aria-invalid', String(thickness === null))
-                if (thickness !== null && thickness !== row.thickness) onWallThickness(selectedRoom.id, row.wall, thickness)
-              }}
-            />
-          </li>
-        ))}
-      </ol>
+      <WallThicknesses
+        rows={wallThicknesses(floor, selectedRoom.id)}
+        onWall={(wall, thickness) => onWallThickness(selectedRoom.id, wall, thickness)}
+        onAllExternal={thickness => onAllExternal(selectedRoom.id, thickness)}
+      />
     </>
   )
 }

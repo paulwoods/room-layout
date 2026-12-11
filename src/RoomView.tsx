@@ -4,8 +4,10 @@ import type { Opening, Room } from './core/house'
 import type { RoomOpening } from './core/openings'
 import { parseAngle, parseDistance, parseMeasurement } from './core/measurement'
 import { CLOSURE_GAP_LIMIT, closings, outline, type Closure, type Wall } from './core/room'
+import type { WallRow } from './core/walls'
 import { OutlineDrawing } from './OutlineDrawing'
 import { ShowLabels } from './ShowLabels'
+import { WallThicknesses } from './WallThicknesses'
 
 /** Bumped on every undo or redo; keys the uncontrolled inputs so they show the restored Room. */
 export const Rewinds = createContext(0)
@@ -28,13 +30,17 @@ interface Props {
   openings: RoomOpening[]
   onOpening: (opening: Opening, editing?: string) => void
   onDeleteOpening: (id: string) => void
+  /** One row per Wall, as the Floor Plan draws them: empty while the Room is open. */
+  wallThicknesses: WallRow[]
+  onWallThickness: (wall: number, thickness: number) => void
+  onAllExternal: (thickness: number) => void
   show: Shown
   onShow: (show: Shown) => void
   back: string
   onBack: () => void
 }
 
-export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWall, onDeleteWall, openings, onOpening, onDeleteOpening, show, onShow, back, onBack }: Props) {
+export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWall, onDeleteWall, openings, onOpening, onDeleteOpening, wallThicknesses, onWallThickness, onAllExternal, show, onShow, back, onBack }: Props) {
   const [next, setNext] = useState('')
   const [insertAfter, setInsertAfter] = useState<number | null>(null)
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
@@ -187,6 +193,13 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
           </div>
         ) : (
           <button className="close" onClick={() => onClosure('open')}>Reopen Room</button>
+        )}
+
+        {wallThicknesses.length > 0 && (
+          <section>
+            <h2>Wall thickness</h2>
+            <WallThicknesses rows={wallThicknesses} onWall={onWallThickness} onAllExternal={onAllExternal} />
+          </section>
         )}
 
         {shape.walls.length > 0 && (

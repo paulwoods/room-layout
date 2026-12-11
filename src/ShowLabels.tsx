@@ -3,7 +3,7 @@ import { ALL_SHOWN, type Shown } from './core/labels'
 
 const KEY = 'room-layout:shown-labels'
 const NAMES: Record<Exclude<keyof Shown, 'textSize'>, string> = {
-  name: 'Name', area: 'Sq ft', ceiling: 'Ceiling', wallNumber: 'Wall #', wallLength: 'Wall length', openingLength: 'Opening length',
+  name: 'Name', area: 'Sq ft', ceiling: 'Ceiling', wallNumber: 'Wall #', wallLength: 'Wall length', openingLength: 'Opening length', startCorner: 'Start dot',
 }
 
 /** Which labels the drawings show, remembered in this browser for every House. */

@@ -111,3 +111,8 @@ test('the SVG download follows the controls: hidden labels are left out, and the
   const size = (show: typeof ALL_SHOWN) => Number(at(show).find(e => e.attrs.class === 'name')!.attrs['font-size'])
   expect(size({ ...ALL_SHOWN, textSize: 200 })).toBe(size(ALL_SHOWN) * 2)
 })
+
+test("the Start dot toggle hides each Room's starting Corner", () => {
+  const circles = (startCorner: boolean) => parse(floorPlanBody(floor, [], { ...ALL_SHOWN, startCorner })).filter(e => e.name === 'circle')
+  expect([circles(true).length, circles(false).length]).toEqual([2, 0])
+})
