@@ -2,7 +2,7 @@
 import { planOutline, toPlan, type Floor, type Opening } from './house'
 import { floorWalls } from './walls'
 import { floorOpenings } from './openings'
-import { ALL_SHOWN, centreLines, planLabels, upright, wallText, type Shown } from './labels'
+import { centreLines, planLabels, upright, wallText, type Shown } from './labels'
 import { inches } from './measurement'
 import { bounds, type Outline, type Point } from './room'
 
@@ -30,26 +30,28 @@ function draw(floor: Floor, reference: Outline[], show: Shown, selected?: string
   const box = { x: b.minX, y: -b.maxY, w: b.maxX - b.minX, h: b.maxY - b.minY }
   // Text scales with the Floor, so it reads the same on any size of House.
   const font = Math.round(Math.max(box.w, box.h, 120) / 3) / 10
+  // Only the text follows the text size; the Corner dot and reference dashes keep to `font`.
+  const text = (font * show.textSize) / 100
   const body = [
     reference.length ? `<g class="reference" fill="#888" fill-opacity=".12" stroke="#888" stroke-dasharray="${font / 2} ${font / 4}">${reference.map(o => shape(o, '')).join('')}</g>` : '',
     ...walls.map(w => `<polygon class="wall ${w.kind}" fill="${w.kind === 'external' ? '#4a5568' : '#a0aec0'}" points="${pts(w.band)}"/>`),
     ...floor.rooms.map((room, i) => {
       const o = outlines[i], labels = planLabels(room), at = toPlan(room, labels.at)
-      const below = (lines: number) => ({ x: at.x, y: r(at.y - lines * font * 1.1) })
+      const below = (lines: number) => ({ x: at.x, y: r(at.y - lines * text * 1.1) })
       return [
         `<g data-room="${escape(room.id)}"${room.id === selected ? ' class="selected"' : ''}>`,
         shape(o, `class="room" fill="${o.closed ? '#e8eef6' : 'none'}" fill-opacity=".85" stroke="#1f3a5f"`),
         o.corners[0] ? `<circle cx="${o.corners[0].x}" cy="${-o.corners[0].y || 0}" r="${font / 4}" fill="#c0392b"/>` : '',
         // Placed as in the DXF: the first line at the Room's centre, the rest below it; the name, when shown, is the first.
-        ...centreLines(labels, show).map(([kind, line], i) => label(kind, line, i ? below(i) : at, kind === 'name' ? font : font * 0.8)),
+        ...centreLines(labels, show).map(([kind, line], i) => label(kind, line, i ? below(i) : at, kind === 'name' ? text : text * 0.8)),
         ...labels.walls.map((w, i) => {
-          const text = wallText(i, w.length, show)
-          if (!text) return ''
+          const words = wallText(i, w.length, show)
+          if (!words) return ''
           // Just inside the Room, off the wall band: stepped from the Wall's midpoint towards the Room's centre.
           // ponytail: the centre can sit outside a strongly concave Room, putting a label outside; fine until it bites.
           const p = toPlan(room, w.at), angle = upright(w.angle + room.placement.rotation), rad = (angle * Math.PI) / 180
-          const n = { x: -Math.sin(rad), y: Math.cos(rad) }, step = (Math.sign(n.x * (at.x - p.x) + n.y * (at.y - p.y)) || 1) * font * 0.6
-          return label('length', text, { x: r(p.x + n.x * step), y: r(p.y + n.y * step) }, font * 0.8, angle)
+          const n = { x: -Math.sin(rad), y: Math.cos(rad) }, step = (Math.sign(n.x * (at.x - p.x) + n.y * (at.y - p.y)) || 1) * text * 0.6
+          return label('length', words, { x: r(p.x + n.x * step), y: r(p.y + n.y * step) }, text * 0.8, angle)
         }),
         '</g>',
       ].join('')
@@ -58,7 +60,7 @@ function draw(floor: Floor, reference: Outline[], show: Shown, selected?: string
     ...openings.map(o => [
       `<g class="opening ${o.kind}" fill="${OPENING_COLOURS[o.kind].fill}" stroke="${OPENING_COLOURS[o.kind].stroke}">`,
       `<polygon points="${pts(o.band)}"/>`,
-      show.openingLength ? label('width', inches(o.width), o.at, font * 0.8, o.angle) : '',
+      show.openingLength ? label('width', inches(o.width), o.at, text * 0.8, o.angle) : '',
       '</g>',
     ].join('')),
   ]
@@ -71,10 +73,12 @@ export const floorPlanBody = (floor: Floor, reference: Outline[], show: Shown, s
 /**
  * The Floor Plan as a standalone SVG file, at 1:48 (¼″ to the foot) so it opens in a browser or Inkscape and prints readably,
  * with its printed width and height in inches. Styles are attributes, not CSS, so every viewer draws it the same.
+ * It shows the labels, at the text size, that the Floor Plan on screen does.
  */
-export function floorPlanSvg(floor: Floor): { svg: string; width: number; height: number } {
-  const { box, font, body } = draw(floor, [], { ...ALL_SHOWN, wallNumber: false })
-  const pad = font * 3
+export function floorPlanSvg(floor: Floor, show: Shown): { svg: string; width: number; height: number } {
+  const { box, font, body } = draw(floor, [], show)
+  // The margin grows with larger text, so labels near the edge stay on the page.
+  const pad = font * 3 * Math.max(1, show.textSize / 100)
   const x = box.x - pad, y = box.y - pad, w = box.w + pad * 2, h = box.h + pad * 2
   const width = Math.round(w / 48 * 100) / 100, height = Math.round(h / 48 * 100) / 100
   const svg = `<?xml version="1.0" encoding="UTF-8"?>

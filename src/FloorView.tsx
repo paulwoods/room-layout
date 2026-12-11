@@ -98,8 +98,8 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
         <div className="export">
           Export
           <button onClick={() => download(floorDxf(floor), `${house.name} ${floor.name}.dxf`, 'application/dxf')}>DXF</button>
-          <button onClick={() => download(floorPlanSvg(floor).svg, `${house.name} ${floor.name}.svg`, 'image/svg+xml')}>SVG</button>
-          <button onClick={() => printPdf(`${house.name} ${floor.name}`, floorPlanSvg(floor))}>PDF</button>
+          <button onClick={() => download(floorPlanSvg(floor, show).svg, `${house.name} ${floor.name}.svg`, 'image/svg+xml')}>SVG</button>
+          <button onClick={() => printPdf(`${house.name} ${floor.name}`, floorPlanSvg(floor, show))}>PDF</button>
         </div>
       </div>
     </main>

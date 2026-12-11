@@ -3,9 +3,12 @@ import type { Room } from './house'
 import { inches } from './measurement'
 import { outline, round, roundPoint, type Point } from './room'
 
-/** Which labels a drawing shows; the drawings on screen follow the toggles above them, the exports show all but Wall numbers. */
-export interface Shown { name: boolean; area: boolean; ceiling: boolean; wallNumber: boolean; wallLength: boolean; openingLength: boolean }
-export const ALL_SHOWN: Shown = { name: true, area: true, ceiling: true, wallNumber: true, wallLength: true, openingLength: true }
+/**
+ * Which labels a drawing shows, and their text size as a percentage of the drawing's own.
+ * The drawings on screen, and the SVG and PDF downloads, follow the controls above them; the DXF shows everything.
+ */
+export interface Shown { name: boolean; area: boolean; ceiling: boolean; wallNumber: boolean; wallLength: boolean; openingLength: boolean; textSize: number }
+export const ALL_SHOWN: Shown = { name: true, area: true, ceiling: true, wallNumber: true, wallLength: true, openingLength: true, textSize: 100 }
 
 /** Wall `i`'s label: `3) 12.0″`, `12.0″`, `3`, or empty. */
 export const wallText = (i: number, length: number, show: Shown) =>

@@ -66,6 +66,9 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 /* The whole label is the tap target; the box itself stays small. */
 .show-labels label { display: flex; align-items: center; gap: .35rem; min-height: 40px; cursor: pointer; }
 .show-labels input { flex: none; min-height: 0; padding: 0; margin: 0; width: 1.1rem; height: 1.1rem; }
+.text-size { display: flex; align-items: center; gap: .35rem; }
+.text-size button { min-height: 40px; padding: 0 .6rem; }
+.text-size output { min-width: 3.2em; text-align: center; }
 .export { display: flex; gap: .5rem; margin-top: 1rem; align-items: center; }
 .export button { flex: 1; }
 /* Desktop: forms on the left, the drawing on the right, pinned at the window's height while the forms scroll. */

@@ -10,7 +10,9 @@ export function OutlineDrawing({ outline, labels, openings, show }: { outline: O
   const b = bounds(points)
   // Text scales with the Room so it reads the same on any size of Room.
   const font = Math.max(b.maxX - b.minX, b.maxY - b.minY, 60) / 18
-  const pad = font * 2
+  // Only the text follows the text size; the margin grows with it, never shrinks, so edge labels stay in view.
+  const text = (font * show.textSize) / 100
+  const pad = Math.max(font, text) * 2
   const minX = b.minX - pad, minY = b.minY - pad
   const width = b.maxX - minX + pad, height = b.maxY - minY + pad
   const d = points.map(p => `${p.x},${p.y}`).join(' ')
@@ -30,22 +32,22 @@ export function OutlineDrawing({ outline, labels, openings, show }: { outline: O
         // The width just outside the Wall, clear of the Wall's own label at its midpoint. Angles here are SVG's: clockwise, y down.
         const angle = -upright((Math.atan2(a.y - b.y, b.x - a.x) * 180) / Math.PI), rad = (angle * Math.PI) / 180
         const n = { x: -Math.sin(rad), y: Math.cos(rad) }, c = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }
-        const step = (Math.sign(n.x * (c.x - middle.x) + n.y * (c.y - middle.y)) || 1) * font * 0.9
+        const step = (Math.sign(n.x * (c.x - middle.x) + n.y * (c.y - middle.y)) || 1) * text * 0.9
         return (
           <g key={o.id}>
             <line className="opening" stroke={OPENING_COLOURS[o.kind].stroke} x1={p.x} y1={p.y} x2={q.x} y2={q.y} strokeWidth={font / 2} />
             {show.openingLength && (
-              <text fontSize={font * 0.8} strokeWidth={font / 5} transform={`translate(${c.x + n.x * step} ${c.y + n.y * step}) rotate(${angle})`}>{inches(o.width)}</text>
+              <text fontSize={text * 0.8} strokeWidth={text / 5} transform={`translate(${c.x + n.x * step} ${c.y + n.y * step}) rotate(${angle})`}>{inches(o.width)}</text>
             )}
           </g>
         )
       })}
-      <g fontSize={font} strokeWidth={font / 4}>
+      <g fontSize={text} strokeWidth={text / 4}>
         {labels.walls.map((w, i) => (
           <text key={i} transform={`translate(${w.at.x} ${-w.at.y}) rotate(${-w.angle})`}>{wallText(i, w.length, show)}</text>
         ))}
-        <text className="room-label" x={labels.at.x} y={-labels.at.y - ((centre.length - 1) * font * 1.2) / 2}>
-          {centre.map(([kind, line], i) => <tspan key={kind} className={kind} x={labels.at.x} dy={i ? font * 1.2 : 0}>{line}</tspan>)}
+        <text className="room-label" x={labels.at.x} y={-labels.at.y - ((centre.length - 1) * text * 1.2) / 2}>
+          {centre.map(([kind, line], i) => <tspan key={kind} className={kind} x={labels.at.x} dy={i ? text * 1.2 : 0}>{line}</tspan>)}
         </text>
       </g>
     </svg>

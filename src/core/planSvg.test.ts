@@ -18,7 +18,9 @@ const room = (id: string, name: string, x: number, y: number): Room => ({
 })
 
 const floor: Floor = { id: 'g', name: 'Ground', rooms: [room('k', 'Kitchen', 0, 0), room('d', 'Dining & Sitting', 0, 64.5)] }
-const svg = (f: Floor) => floorPlanSvg(f).svg
+// The download as it was before it followed the screen's controls: every label but Wall numbers.
+const BARE = { ...ALL_SHOWN, wallNumber: false }
+const svg = (f: Floor) => floorPlanSvg(f, BARE).svg
 const texts = (f: Floor, cls: string) => parse(svg(f)).filter(e => e.name === 'text' && e.attrs.class === cls)
 
 test('the Floor Plan SVG draws each Room outline in plan inches, with plan y pointing up', () => {
@@ -57,7 +59,7 @@ test("the Floor Plan SVG labels each Wall's length by its midpoint, just inside 
 
 test("the Floor Plan on screen numbers each Wall's length, matching the Room's wall list", () => {
   const texts = (body: string) => parse(body).filter(e => e.name === 'text' && e.attrs.class === 'length')
-  // Wall 4 is the calculated closing Wall; downloads stay bare (the test above reads floorPlanSvg).
+  // Wall 4 is the calculated closing Wall.
   const one: Floor = { ...floor, rooms: [room('k', 'Kitchen', 0, 0)] }
   expect(texts(floorPlanBody(one, [], ALL_SHOWN)).map(e => e.text)).toEqual(['1) 120.0″', '2) 60.0″', '3) 120.0″', '4) 60.0″'])
 })
@@ -68,7 +70,7 @@ test('the Floor Plan SVG labels each Opening with its width', () => {
 })
 
 test('the SVG file is sized at 1:48, and says so', () => {
-  const { svg, width, height } = floorPlanSvg(floor)
+  const { svg, width, height } = floorPlanSvg(floor, BARE)
   expect(svg).toContain(`width="${width}in" height="${height}in"`)
   expect(width).toBeGreaterThan(120 / 48)
 })
@@ -93,4 +95,19 @@ test('labels toggled off leave the Floor Plan on screen, and the rest close up u
   expect(texts.map(e => e.attrs.class)).toEqual(['area', 'ceiling'])
   // Sq ft moves up to the Room's centre, where the name was.
   expect(Number(texts[0].attrs.y)).toBe(Number(parse(floorPlanBody(one, [], ALL_SHOWN)).find(e => e.attrs.class === 'name')!.attrs.y))
+})
+
+test('the text size scales only the text on the Floor Plan: the Corner dot keeps its size', () => {
+  const at = (textSize: number) => parse(floorPlanBody(floor, [], { ...ALL_SHOWN, textSize }))
+  const size = (els: ReturnType<typeof at>) => Number(els.find(e => e.attrs.class === 'name')!.attrs['font-size'])
+  const dot = (els: ReturnType<typeof at>) => els.find(e => e.name === 'circle')!.attrs.r
+  expect(size(at(200))).toBe(size(at(100)) * 2)
+  expect(dot(at(200))).toBe(dot(at(100)))
+})
+
+test('the SVG download follows the controls: hidden labels are left out, and the text size applies', () => {
+  const at = (show: typeof ALL_SHOWN) => parse(floorPlanSvg(floor, show).svg).filter(e => e.name === 'text')
+  expect(at({ ...ALL_SHOWN, wallLength: false, wallNumber: false }).map(e => e.attrs.class)).not.toContain('length')
+  const size = (show: typeof ALL_SHOWN) => Number(at(show).find(e => e.attrs.class === 'name')!.attrs['font-size'])
+  expect(size({ ...ALL_SHOWN, textSize: 200 })).toBe(size(ALL_SHOWN) * 2)
 })
