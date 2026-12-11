@@ -33,7 +33,7 @@ export function ShowLabels({ show, onChange, walls = false }: { show: Shown; onC
         </label>
       ))}
       <span className="text-size">
-        <button aria-label="Smaller text" disabled={show.textSize <= 50} onClick={() => onChange({ ...show, textSize: show.textSize - 10 })}>A−</button>
+        <button aria-label="Smaller text" disabled={show.textSize <= 10} onClick={() => onChange({ ...show, textSize: show.textSize - 10 })}>A−</button>
         <output aria-label="Text size">{show.textSize}%</output>
         <button aria-label="Larger text" disabled={show.textSize >= 200} onClick={() => onChange({ ...show, textSize: show.textSize + 10 })}>A+</button>
       </span>
