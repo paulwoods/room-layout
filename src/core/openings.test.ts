@@ -37,6 +37,14 @@ test('a Door added from the kitchen side of a Shared Wall is recorded once and s
   expect(roomOpenings(floor, hall)).toEqual([{ id: 'd', kind: 'door', room: hall, wall: 3, offset: 30, width: 30, overflows: false }])
 })
 
+test("a Window on a partly Shared Wall, past the end of the other Room's Wall, does not show in that Room", () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  // The Kitchen's east Wall runs y 0 to 60; the Hall's west Wall only covers y 10 to 70, so a Window at y 0 to 8 is not in it.
+  house = putOpening(house, { id: 'w', kind: 'window', room: kitchen, wall: 1, offset: 0, width: 8 })
+  expect(roomOpenings(house.floors[0], kitchen).map(o => o.id)).toEqual(['w'])
+  expect(roomOpenings(house.floors[0], hall)).toEqual([])
+})
+
 test('the same Door edited from the hall side stays one Door, and the kitchen side sees the change', () => {
   let { house, kitchen, hall } = kitchenAndHall()
   house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 10, width: 30 })

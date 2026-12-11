@@ -222,6 +222,7 @@ export const dropStranded = (house: House): House =>
 function reshapeRoom(house: House, roomId: string, to: (i: number) => number | null, change: (room: Room) => Room): House {
   const floor = floorOf(house, roomId)
   const before = floor.rooms.find(r => r.id === roomId)!
+  if (before.placement.locked) return house
   const changed = change(before)
   const closes = changed.closure === 'open' || closings(changed.walls).includes(changed.closure)
   const after = { ...changed, closure: closes ? changed.closure : 'open' as const }

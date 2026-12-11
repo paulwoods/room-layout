@@ -84,7 +84,8 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
         <ShowLabels show={show} onChange={onShow} />
         <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} show={show} />
       </div>
-      <div className="forms">
+      <fieldset className="forms" disabled={room.placement.locked}>
+        {room.placement.locked && <p>🔒 Locked: unlock it on the Floor Plan to change it.</p>}
         <label className="ceiling">
           Ceiling height
           <input
@@ -205,7 +206,7 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
         {shape.walls.length > 0 && (
           <Openings roomId={room.id} wallCount={shape.walls.length} openings={openings} onOpening={onOpening} onDelete={onDeleteOpening} />
         )}
-      </div>
+      </fieldset>
     </main>
   )
 }

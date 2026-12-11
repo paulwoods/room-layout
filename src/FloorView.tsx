@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addRoom, deleteRoom, referenceOutlines, rotateRoom, updateRoom, type Floor, type House } from './core/house'
+import { addRoom, deleteRoom, lockRoom, referenceOutlines, rotateRoom, updateRoom, type Floor, type House } from './core/house'
 import { deleteWall, insertWall, moveRoom, setClosure, setExternalThickness, setWall, setWallThickness, wallThicknesses } from './core/walls'
 import { deleteOpening, putOpening, roomOpenings } from './core/openings'
 import { floorDxf } from './core/dxf'
@@ -78,6 +78,7 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
           floor={floor}
           roomId={selected}
           onRotate={id => onChange(rotateRoom(house, id))}
+          onLock={(id, locked) => onChange(lockRoom(house, id, locked))}
           onWallThickness={(id, wall, thickness) => onChange(setWallThickness(house, id, wall, thickness))}
           onAllExternal={(id, thickness) => onChange(setExternalThickness(house, id, thickness))}
         />
@@ -91,8 +92,8 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
                   <button className="row" onClick={() => onOpenRoom(r.id)}>
                     {r.name} <small>({count(r.walls.length, 'Wall')})</small>
                   </button>
-                  <button aria-label={`Rename ${r.name}`} onClick={() => setRenaming(r.id)}>✎</button>
-                  <button aria-label={`Delete ${r.name}`} onClick={() => onChange(deleteRoom(house, r.id))}>✕</button>
+                  <button aria-label={`Rename ${r.name}`} disabled={r.placement.locked} onClick={() => setRenaming(r.id)}>✎</button>
+                  <button aria-label={`Delete ${r.name}`} disabled={r.placement.locked} onClick={() => onChange(deleteRoom(house, r.id))}>✕</button>
                 </>
               )}
             </li>

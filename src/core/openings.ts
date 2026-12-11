@@ -1,6 +1,6 @@
 // Openings: Doors, Windows, Archways and Fireplaces, recorded once on their Floor against the Wall of the Room they were entered from,
 // shown in every Room they touch, and drawn on the Floor Plan.
-import { changeFloor, floorOf, type Floor, type House, type Opening } from './house'
+import { changeFloor, floorOf, isLocked, type Floor, type House, type Opening } from './house'
 import { along, faces, floorWalls, hasWall, sharing, type PlanWall } from './walls'
 import { upright } from './labels'
 import { dot, outline, plus, round, roundPoint, type Point } from './room'
@@ -11,6 +11,9 @@ export type RoomOpening = Opening & { overflows: boolean }
 /** Add an Opening, or replace the one with the same id. Its Room and Wall become its anchor, so an edit from either side of a Shared Wall keeps one Opening. A Room-shaped row may carry the derived `overflows` flag; it is ignored here. A Wall the Room does not have leaves the House unchanged. */
 export function putOpening(house: House, { overflows: _overflows, ...opening }: Opening & { overflows?: boolean }): House {
   if (!hasWall(house, opening.room, opening.wall)) return house
+  // Neither the Room it is entered from nor the Room it was anchored to may be locked: an edit re-anchors it.
+  const was = floorOf(house, opening.room).openings?.find(o => o.id === opening.id)
+  if (isLocked(house, opening.room) || (was && isLocked(house, was.room))) return house
   return changeFloor(house, floorOf(house, opening.room).id, f => {
     const others = (f.openings ?? []).filter(o => o.id !== opening.id)
     return { ...f, openings: [...others, opening] }
@@ -18,7 +21,7 @@ export function putOpening(house: House, { overflows: _overflows, ...opening }: 
 }
 
 export function deleteOpening(house: House, openingId: string): House {
-  return { ...house, floors: house.floors.map(f => (f.openings ? { ...f, openings: f.openings.filter(o => o.id !== openingId) } : f)) }
+  return { ...house, floors: house.floors.map(f => (f.openings ? { ...f, openings: f.openings.filter(o => o.id !== openingId || isLocked(house, o.room)) } : f)) }
 }
 
 /**
@@ -41,6 +44,8 @@ export function roomOpenings(floor: Floor, roomId: string): RoomOpening[] {
     const t = plus(g.b, g.a, -1), gLength = Math.hypot(t.x, t.y)
     const from = (p: Point) => dot(plus(p, g.a, -1), t) / gLength
     const offset = round(Math.min(from(along(f, o.offset)), from(along(f, o.offset + o.width))))
+    // On a partly Shared Wall, an Opening off the end of this Room's Wall is not in this Room.
+    if (offset >= gLength || offset + o.width <= 0) return []
     return [{ ...o, room: roomId, wall: g.wall, offset, overflows }]
   })
 }

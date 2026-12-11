@@ -32,6 +32,7 @@ const isWall = (w: any): w is Wall =>
   isLength(w?.length) && (w.turn === 'left' || w.turn === 'right') && (w.angle === undefined || isLength(w.angle))
 const isPlacement = (p: any): p is Placement =>
   Number.isFinite(p?.x) && Number.isFinite(p.y) && [0, 90, 180, 270].includes(p.rotation)
+  && (p.locked === undefined || typeof p.locked === 'boolean')
 const isRoom = (r: any): r is Room =>
   isNamed(r) && ['open', 'calculated', 'measured'].includes(r.closure) && Array.isArray(r.walls) && r.walls.every(isWall)
   && isPlacement(r.placement) && (r.ceilingHeight === undefined || isLength(r.ceilingHeight))

@@ -20,6 +20,8 @@ export interface Placement {
   x: number
   y: number
   rotation: 0 | 90 | 180 | 270
+  /** Locked: nothing about the Room (placement, name, Walls, Openings) changes, and it cannot be deleted, until unlocked; unset means unlocked. */
+  locked?: boolean
 }
 
 export interface Floor {
@@ -72,6 +74,7 @@ export function updateRoom(house: House, roomId: string, changes: Partial<Pick<R
 }
 
 export function deleteRoom(house: House, roomId: string): House {
+  if (isLocked(house, roomId)) return house
   return { ...house, floors: house.floors.map(f => ({
     ...f,
     rooms: f.rooms.filter(r => r.id !== roomId),
@@ -103,8 +106,12 @@ export function deleteFloor(house: House, floorId: string): House {
   return { ...house, floors: house.floors.filter(f => f.id !== floorId) }
 }
 
-/** Apply a change to one Room of the House, leaving every other Room alone. */
+/** Whether the Room is locked: nothing about it may change until it is unlocked. */
+export const isLocked = (house: House, roomId: string) => house.floors.some(f => f.rooms.some(r => r.id === roomId && r.placement.locked))
+
+/** Apply a change to one Room of the House, leaving every other Room alone; a locked Room is left as it is. */
 export function changeRoom(house: House, roomId: string, change: (room: Room) => Room): House {
+  if (isLocked(house, roomId)) return house
   return { ...house, floors: house.floors.map(f => ({ ...f, rooms: f.rooms.map(r => (r.id === roomId ? change(r) : r)) })) }
 }
 
@@ -138,6 +145,11 @@ function quarterTurn(p: Point, rotation: Placement['rotation']): Point {
   if (rotation === 180) return { x: -p.x, y: -p.y }
   if (rotation === 270) return { x: p.y, y: -p.x }
   return p
+}
+
+/** Lock or unlock a Room. */
+export function lockRoom(house: House, roomId: string, locked: boolean): House {
+  return { ...house, floors: house.floors.map(f => ({ ...f, rooms: f.rooms.map(r => (r.id === roomId ? { ...r, placement: { ...r.placement, locked } } : r)) })) }
 }
 
 /** Turn a Room a further 90° anticlockwise about its first Corner. */

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
-import { addFloor, addRoom, createHouse, deleteFloor, moveFloor, planOutline, referenceOutlines, renameFloor, rotateRoom } from './house'
-import { moveRoom } from './walls'
+import { addFloor, addRoom, createHouse, deleteFloor, deleteRoom, lockRoom, updateRoom, type House, moveFloor, planOutline, referenceOutlines, renameFloor, rotateRoom } from './house'
+import { deleteWall, insertWall, moveRoom, setClosure, setExternalThickness, setWall, setWallThickness } from './walls'
+import { deleteOpening, putOpening } from './openings'
 import { setRoom } from './testing'
 
 test('a new House starts with one Floor', () => {
@@ -94,4 +95,28 @@ test("a reference Floor's Rooms are drawn on the shared origin, where they sit o
   house = addRoom(house, first.id, 'Landing')
   expect(referenceOutlines(house, ground.id).map(o => o.corners)).toEqual([[{ x: 10, y: 20 }, { x: 10, y: 140 }, { x: -50, y: 140 }, { x: -50, y: 20 }]])
   expect(referenceOutlines(house, 'no such Floor')).toEqual([])
+})
+
+test('a locked Room cannot be changed or deleted until unlocked', () => {
+  let house = houseWithKitchen()
+  const id = house.floors[0].rooms[0].id
+  house = putOpening(house, { id: 'o', kind: 'door', room: id, wall: 0, offset: 10, width: 30 })
+  house = lockRoom(house, id, true)
+  const locked = house
+  for (const edit of [
+    (h: House) => moveRoom(h, id, 50, 50),
+    (h: House) => rotateRoom(h, id),
+    (h: House) => updateRoom(h, id, { name: 'Den', ceilingHeight: 96 }),
+    (h: House) => setWall(h, id, 0, { length: 1, turn: 'left' }),
+    (h: House) => insertWall(h, id, 0, { length: 1, turn: 'left' }),
+    (h: House) => deleteWall(h, id, 0),
+    (h: House) => setClosure(h, id, 'open'),
+    (h: House) => setWallThickness(h, id, 0, 8),
+    (h: House) => setExternalThickness(h, id, 8),
+    (h: House) => putOpening(h, { id: 'o', kind: 'door', room: id, wall: 0, offset: 20, width: 30 }),
+    (h: House) => deleteOpening(h, 'o'),
+    (h: House) => deleteRoom(h, id),
+  ]) expect(edit(house)).toEqual(locked)
+  house = rotateRoom(moveRoom(lockRoom(house, id, false), id, 50, 50), id)
+  expect(house.floors[0].rooms[0].placement).toEqual({ x: 50, y: 50, rotation: 90, locked: false })
 })
