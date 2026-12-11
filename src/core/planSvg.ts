@@ -10,7 +10,8 @@ import { bounds, type Outline, type Point } from './room'
 export const OPENING_COLOURS: Record<Opening['kind'], { fill: string; stroke: string }> = {
   door: { fill: '#fbd38d', stroke: '#b7791f' },
   window: { fill: '#bee3f8', stroke: '#2b6cb0' },
-  archway: { fill: '#c6f6d5', stroke: '#2f855a' },
+  // White, a gap in the wall; the grey edge keeps it visible on a white page and as an open Room's stroke.
+  archway: { fill: '#ffffff', stroke: '#a0aec0' },
   fireplace: { fill: '#fed7d7', stroke: '#c53030' },
 }
 
