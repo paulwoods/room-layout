@@ -1,6 +1,6 @@
 // Openings: Doors, Windows, Archways and Fireplaces, recorded once on their Floor against the Wall of the Room they were entered from,
 // shown in every Room they touch, and drawn on the Floor Plan.
-import { changeFloor, floorOf, isLocked, type Floor, type House, type Opening } from './house'
+import { changeFloor, floorOf, fromPlan, isLocked, type Floor, type House, type Opening } from './house'
 import { along, faces, floorWalls, hasWall, sharing, type PlanWall } from './walls'
 import { upright } from './labels'
 import { dot, outline, plus, round, roundPoint, type Point } from './room'
@@ -78,4 +78,15 @@ export function floorOpenings(floor: Floor): PlanOpening[] {
     const mid = plus(plus(p, q), f.n, thickness)
     return [{ id: o.id, kind: o.kind, width: o.width, band: band.map(roundPoint), at: roundPoint({ x: mid.x / 2, y: mid.y / 2 }), angle }]
   })
+}
+
+/** A Room's wall bands, and the bands of the Openings it shows, in the Room's own coordinates: the Room drawing's walls, as the Floor Plan draws them. */
+export function roomBands(floor: Floor, roomId: string): { walls: PlanWall[]; openings: PlanOpening[] } {
+  const room = floor.rooms.find(r => r.id === roomId)!
+  const shown = new Set(roomOpenings(floor, roomId).map(o => o.id))
+  const back = (band: Point[]) => band.map(p => fromPlan(room, p))
+  return {
+    walls: floorWalls(floor).filter(w => w.room === roomId).map(w => ({ ...w, band: back(w.band) })),
+    openings: floorOpenings(floor).filter(o => shown.has(o.id)).map(o => ({ ...o, band: back(o.band) })),
+  }
 }

@@ -15,7 +15,7 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .close { display: grid; gap: .5rem; width: 100%; margin-top: .5rem; }
 .hint { color: #555; font-size: .9rem; }
 .outline { width: 100%; max-height: 45vh; }
-.outline polygon, .outline polyline { fill: #e8eef6; stroke: #1f3a5f; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.outline .room, .outline polyline { fill: #e8eef6; stroke: #1f3a5f; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .outline polyline { fill: none; }
 .outline circle { fill: #c0392b; }
 .title { display: flex; align-items: center; gap: .5rem; }
@@ -63,6 +63,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .add-opening input { flex: 1 1 8rem; }
 .add-opening button { flex-basis: 100%; }
 .outline .opening { stroke-linecap: butt; }
+.outline .wall { stroke: none; }
+.outline polygon.opening { stroke-width: 1; vector-effect: non-scaling-stroke; }
 .show-labels { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-bottom: .25rem; font-size: .9rem; }
 /* The whole label is the tap target; the box itself stays small. */
 .show-labels label { display: flex; align-items: center; gap: .35rem; min-height: 40px; cursor: pointer; }

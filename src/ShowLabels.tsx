@@ -16,7 +16,7 @@ export function useShown() {
 
 const OPENING_NAMES = { door: 'Door', window: 'Window', archway: 'Archway', fireplace: 'Fireplace' }
 
-/** The row of label toggles and text size above a drawing, then the colour legend when shown. The Floor Plan also draws Walls; the Room outline draws Openings as plain strokes. */
+/** The row of label toggles and text size above a drawing, then the colour legend when shown. With walls, the drawing has wall bands and filled Opening bands; without, as in an open Room, Openings are plain strokes. */
 export function ShowLabels({ show, onChange, walls = false }: { show: Shown; onChange: (show: Shown) => void; walls?: boolean }) {
   const swatches = [
     ...(Object.keys(OPENING_NAMES) as (keyof typeof OPENING_NAMES)[]).map(k =>

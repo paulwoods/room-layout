@@ -1,10 +1,10 @@
 import { createContext, useContext, useRef, useState, type FormEvent } from 'react'
 import { planLabels, type Shown } from './core/labels'
 import type { Opening, Room } from './core/house'
-import type { RoomOpening } from './core/openings'
+import type { PlanOpening, RoomOpening } from './core/openings'
 import { parseAngle, parseDistance, parseMeasurement } from './core/measurement'
 import { CLOSURE_GAP_LIMIT, closings, outline, type Closure, type Wall } from './core/room'
-import type { WallRow } from './core/walls'
+import type { PlanWall, WallRow } from './core/walls'
 import { OutlineDrawing } from './OutlineDrawing'
 import { ShowLabels } from './ShowLabels'
 import { WallThicknesses } from './WallThicknesses'
@@ -28,6 +28,7 @@ interface Props {
   onDeleteWall: (i: number) => void
   /** This Room's Openings, measured from its side, including those entered from the other side of a Shared Wall. */
   openings: RoomOpening[]
+  bands: { walls: PlanWall[]; openings: PlanOpening[] }
   onOpening: (opening: Opening, editing?: string) => void
   onDeleteOpening: (id: string) => void
   /** One row per Wall, as the Floor Plan draws them: empty while the Room is open. */
@@ -40,7 +41,7 @@ interface Props {
   onBack: () => void
 }
 
-export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWall, onDeleteWall, openings, onOpening, onDeleteOpening, wallThicknesses, onWallThickness, onAllExternal, show, onShow, back, onBack }: Props) {
+export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWall, onDeleteWall, openings, bands, onOpening, onDeleteOpening, wallThicknesses, onWallThickness, onAllExternal, show, onShow, back, onBack }: Props) {
   const [next, setNext] = useState('')
   const [insertAfter, setInsertAfter] = useState<number | null>(null)
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
@@ -81,8 +82,8 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
         <h1>{room.name}</h1>
       </div>
       <div className="drawing">
-        <ShowLabels show={show} onChange={onShow} />
-        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} show={show} />
+        <ShowLabels show={show} onChange={onShow} walls={shape.closed} />
+        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} bands={bands} show={show} />
       </div>
       <fieldset className="forms" disabled={room.placement.locked}>
         {room.placement.locked && <p>🔒 Locked: unlock it on the Floor Plan to change it.</p>}

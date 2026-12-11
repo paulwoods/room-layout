@@ -134,6 +134,12 @@ export function toPlan(room: Room, p: Point): Point {
   return { x: round(r.x + room.placement.x), y: round(r.y + room.placement.y) }
 }
 
+/** A point on the Floor Plan, back in the Room's own coordinates: toPlan undone. */
+export function fromPlan(room: Room, p: Point): Point {
+  const back = { 0: 0, 90: 270, 180: 180, 270: 90 } as const
+  return roundPoint(quarterTurn({ x: p.x - room.placement.x, y: p.y - room.placement.y }, back[room.placement.rotation]))
+}
+
 /** A reference Floor's Room outlines, drawn faintly under another Floor: every Floor shares one origin, so they need no offset. */
 export function referenceOutlines(house: House, floorId: string): Outline[] {
   return house.floors.find(f => f.id === floorId)?.rooms.map(planOutline) ?? []

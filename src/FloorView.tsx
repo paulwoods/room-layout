@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { addRoom, deleteRoom, lockRoom, referenceOutlines, rotateRoom, updateRoom, type Floor, type House } from './core/house'
 import { deleteWall, insertWall, moveRoom, setClosure, setExternalThickness, setWall, setWallThickness, wallThicknesses } from './core/walls'
-import { deleteOpening, putOpening, roomOpenings } from './core/openings'
+import { deleteOpening, putOpening, roomBands, roomOpenings } from './core/openings'
 import { floorDxf } from './core/dxf'
 import { floorPlanSvg } from './core/planSvg'
 import { download } from './download'
@@ -41,6 +41,7 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
         onInsertWall={(at, wall) => onChange(insertWall(house, room.id, at, wall))}
         onDeleteWall={i => onChange(deleteWall(house, room.id, i))}
         openings={roomOpenings(floor, room.id)}
+        bands={roomBands(floor, room.id)}
         onOpening={(o, editing) => onChange(putOpening(house, o), editing)}
         onDeleteOpening={id => onChange(deleteOpening(house, id))}
         wallThicknesses={wallThicknesses(floor, room.id)}

@@ -1,13 +1,21 @@
 import type { Opening } from './core/house'
 import { centreLines, upright, wallText, type PlanLabels, type Shown } from './core/labels'
 import { inches } from './core/measurement'
-import { OPENING_COLOURS } from './core/planSvg'
+import { OPENING_COLOURS, WALL_COLOURS } from './core/planSvg'
+import type { PlanOpening } from './core/openings'
+import type { PlanWall } from './core/walls'
 import { bounds, type Outline } from './core/room'
 
-/** The Room outline and its plan labels, scaled to fit. Plan y points up; SVG y points down, so y is negated. */
-export function OutlineDrawing({ outline, labels, openings, show }: { outline: Outline; labels: PlanLabels; openings: Opening[]; show: Shown }) {
+/**
+ * The Room outline and its plan labels, scaled to fit. Plan y points up; SVG y points down, so y is negated.
+ * A closed Room's walls and Openings are drawn as bands, as on the Floor Plan; an open Room's Openings as strokes along its Walls.
+ */
+export function OutlineDrawing({ outline, labels, openings, bands, show }: {
+  outline: Outline; labels: PlanLabels; openings: Opening[]; bands: { walls: PlanWall[]; openings: PlanOpening[] }; show: Shown
+}) {
   const points = outline.corners.map(c => ({ x: c.x, y: -c.y }))
-  const b = bounds(points)
+  const svgPoints = (band: Outline['corners']) => band.map(p => `${p.x},${-p.y}`).join(' ')
+  const b = bounds([...points, ...bands.walls.flatMap(w => w.band).map(p => ({ x: p.x, y: -p.y }))])
   // Text scales with the Room so it reads the same on any size of Room.
   const font = Math.max(b.maxX - b.minX, b.maxY - b.minY, 60) / 18
   // Only the text follows the text size; the margin grows with it, never shrinks, so edge labels stay in view.
@@ -20,7 +28,8 @@ export function OutlineDrawing({ outline, labels, openings, show }: { outline: O
   const middle = { x: labels.at.x, y: -labels.at.y }
   return (
     <svg className="outline" viewBox={`${minX} ${minY} ${width} ${height}`} role="img" aria-label="Room outline">
-      {outline.closed ? <polygon points={d} /> : <polyline points={d} />}
+      {bands.walls.map((w, i) => <polygon key={i} className="wall" fill={WALL_COLOURS[w.kind]} points={svgPoints(w.band)} />)}
+      {outline.closed ? <polygon className="room" points={d} /> : <polyline points={d} />}
       {show.startCorner && <circle cx={0} cy={0} r={font / 4} />}
       {openings.map(o => {
         // Each Opening as a thick stroke along its Wall, from its distance to its distance plus width.
@@ -32,10 +41,15 @@ export function OutlineDrawing({ outline, labels, openings, show }: { outline: O
         // The width just outside the Wall, clear of the Wall's own label at its midpoint. Angles here are SVG's: clockwise, y down.
         const angle = -upright((Math.atan2(a.y - b.y, b.x - a.x) * 180) / Math.PI), rad = (angle * Math.PI) / 180
         const n = { x: -Math.sin(rad), y: Math.cos(rad) }, c = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }
-        const step = (Math.sign(n.x * (c.x - middle.x) + n.y * (c.y - middle.y)) || 1) * text * 0.9
+        const band = bands.openings.find(b => b.id === o.id)?.band
+        // Beyond the band's outer edge, if there is one, so the width stays clear of the wall.
+        const depth = band ? Math.hypot(band[2].x - band[1].x, band[2].y - band[1].y) : 0
+        const step = (Math.sign(n.x * (c.x - middle.x) + n.y * (c.y - middle.y)) || 1) * (text * 0.9 + depth)
         return (
           <g key={o.id}>
-            <line className="opening" stroke={OPENING_COLOURS[o.kind].stroke} x1={p.x} y1={p.y} x2={q.x} y2={q.y} strokeWidth={font / 2} />
+            {band
+              ? <polygon className="opening" fill={OPENING_COLOURS[o.kind].fill} stroke={OPENING_COLOURS[o.kind].stroke} points={svgPoints(band)} />
+              : <line className="opening" stroke={OPENING_COLOURS[o.kind].stroke} x1={p.x} y1={p.y} x2={q.x} y2={q.y} strokeWidth={font / 2} />}
             {show.openingLength && (
               <text fontSize={text * 0.8} strokeWidth={text / 5} transform={`translate(${c.x + n.x * step} ${c.y + n.y * step}) rotate(${angle})`}>{inches(o.width)}</text>
             )}
@@ -43,9 +57,12 @@ export function OutlineDrawing({ outline, labels, openings, show }: { outline: O
         )
       })}
       <g fontSize={text} strokeWidth={text / 4}>
-        {labels.walls.map((w, i) => (
-          <text key={i} transform={`translate(${w.at.x} ${-w.at.y}) rotate(${-w.angle})`}>{wallText(i, w.length, show)}</text>
-        ))}
+        {labels.walls.map((w, i) => {
+          // With wall bands, step the label just inside the Room, off the band, as the Floor Plan does.
+          const rad = (-w.angle * Math.PI) / 180, n = { x: -Math.sin(rad), y: Math.cos(rad) }, at = { x: w.at.x, y: -w.at.y }
+          const step = bands.walls.length ? (Math.sign(n.x * (middle.x - at.x) + n.y * (middle.y - at.y)) || 1) * text * 0.6 : 0
+          return <text key={i} transform={`translate(${at.x + n.x * step} ${at.y + n.y * step}) rotate(${-w.angle})`}>{wallText(i, w.length, show)}</text>
+        })}
         <text className="room-label" x={labels.at.x} y={-labels.at.y - ((centre.length - 1) * text * 1.2) / 2}>
           {centre.map(([kind, line], i) => <tspan key={kind} className={kind} x={labels.at.x} dy={i ? text * 1.2 : 0}>{line}</tspan>)}
         </text>

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { addRoom, createHouse, deleteRoom } from './house'
 import { moveRoom } from './walls'
-import { deleteOpening, floorOpenings, putOpening, roomOpenings } from './openings'
+import { deleteOpening, floorOpenings, putOpening, roomBands, roomOpenings } from './openings'
 import { setRoom } from './testing'
 
 const rectangle = (width: number, depth: number) => [width, depth, width].map(length => ({ length, turn: 'left' as const }))
@@ -90,4 +90,18 @@ test('a deleted Opening is gone from both Rooms, and deleting a Room deletes its
   expect(roomOpenings(deleted.floors[0], kitchen).map(o => o.id)).toEqual(['w'])
   expect(roomOpenings(deleted.floors[0], hall)).toEqual([])
   expect(deleteRoom(house, kitchen).floors[0].openings).toEqual([])
+})
+
+test("the Room drawing's wall and Opening bands are the Floor Plan's, in the Room's own coordinates", () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 1, offset: 10, width: 30 })
+  const { walls, openings } = roomBands(house.floors[0], hall)
+  // The Hall sits at (124.5, 10): its west Wall (Wall 4) runs y 60 to 0 in its own coordinates. Past the Kitchen's end (y 50) it is External;
+  // the rest is Shared across the 4.5" gap.
+  expect(walls.filter(w => w.wall === 3)).toMatchObject([
+    { kind: 'external', band: [{ x: 0, y: 60 }, { x: 0, y: 50 }, { x: -6.5, y: 50 }, { x: -6.5, y: 66.5 }] },
+    { kind: 'shared', band: [{ x: 0, y: 50 }, { x: 0, y: 0 }, { x: -4.5, y: 0 }, { x: -4.5, y: 50 }] },
+  ])
+  // The Kitchen's Door at plan y 10 to 40 cuts the same gap, at y 0 to 30 on the Hall's side.
+  expect(openings).toMatchObject([{ id: 'd', band: [{ x: -4.5, y: 0 }, { x: -4.5, y: 30 }, { x: 0, y: 30 }, { x: 0, y: 0 }] }])
 })
