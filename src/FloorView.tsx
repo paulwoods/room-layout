@@ -71,7 +71,7 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
       </div>
       <div className="drawing">
         <ShowLabels show={show} onChange={setShow} walls />
-        <FloorPlan floor={floor} reference={reference} show={show} selected={selected} onSelect={setSelected} onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))} />
+        <FloorPlan floor={floor} reference={reference} show={show} selected={selected} onSelect={setSelected} onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))} onOpen={onOpenRoom} />
       </div>
       <div className="forms">
         <SelectedRoom

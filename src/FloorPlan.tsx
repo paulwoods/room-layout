@@ -14,6 +14,7 @@ interface Props {
   selected: string | null
   onSelect: (roomId: string) => void
   onMove: (roomId: string, x: number, y: number) => void
+  onOpen: (roomId: string) => void
 }
 
 /** Screen pixels from plan inches: screen = t + plan * k, with plan y flipped (plan y points up). */
@@ -22,8 +23,8 @@ type Gesture = { kind: 'pan' } | { kind: 'room'; id: string; start: Point } | { 
 
 const moved = (room: Room, dx: number, dy: number): Room => ({ ...room, placement: { ...room.placement, x: room.placement.x + dx, y: room.placement.y + dy } })
 
-/** The Floor Plan: drag Rooms, drag the background to pan, pinch or wheel to zoom. */
-export function FloorPlan({ floor, reference, show, selected, onSelect, onMove }: Props) {
+/** The Floor Plan: drag Rooms, double-click one to open it, drag the background to pan, pinch or wheel to zoom. */
+export function FloorPlan({ floor, reference, show, selected, onSelect, onMove, onOpen }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [view, setView] = useState<View>({ tx: 0, ty: 0, k: 1 })
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null)
@@ -125,7 +126,11 @@ export function FloorPlan({ floor, reference, show, selected, onSelect, onMove }
   const shown = drag ? { ...floor, rooms: floor.rooms.map(r => (r.id === drag.id ? moved(r, drag.dx, drag.dy) : r)) } : floor
 
   return (
-    <svg ref={svg} className={reference.length ? 'plan has-reference' : 'plan'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`${floor.name} Floor Plan`} fontFamily="sans-serif" textAnchor="middle" dominantBaseline="central">
+    <svg ref={svg} className={reference.length ? 'plan has-reference' : 'plan'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={e => {
+      // Pointer capture retargets the click to the <svg>, so find the Room under the pointer.
+      const id = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-room]')?.getAttribute('data-room')
+      if (id) onOpen(id)
+    }} role="img" aria-label={`${floor.name} Floor Plan`} fontFamily="sans-serif" textAnchor="middle" dominantBaseline="central">
         {/* The same drawing as the SVG export, in plan inches; this transform is the pan and zoom. */}
         <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`} dangerouslySetInnerHTML={{ __html: floorPlanBody(shown, reference, show, selected ?? undefined) }} />
     </svg>
