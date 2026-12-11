@@ -2,8 +2,6 @@
 
 Measure a house room by room and get a floor plan. Walk each Room with the wall on your right, typing each Wall's length and any Corner that isn't 90°; place the Rooms on a Floor Plan, where they snap together with their Shared Walls between them; then export the plan.
 
-Live at https://rooms.mrpaulwoods.com/.
-
 ## Features
 
 - **Rooms** from measured Wall lengths and Corner angles, closed by a calculated last Wall or with every Wall measured and the Closure Gap spread across them.
