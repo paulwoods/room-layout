@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Floor, Room } from './house'
 import { floorPlanBody, floorPlanSvg } from './planSvg'
+import { ALL_SHOWN, wallText } from './labels'
 
 /** A minimal SVG reader for these tests: each element's name, attributes and own text. */
 function parse(svg: string) {
@@ -58,7 +59,7 @@ test("the Floor Plan on screen numbers each Wall's length, matching the Room's w
   const texts = (body: string) => parse(body).filter(e => e.name === 'text' && e.attrs.class === 'length')
   // Wall 4 is the calculated closing Wall; downloads stay bare (the test above reads floorPlanSvg).
   const one: Floor = { ...floor, rooms: [room('k', 'Kitchen', 0, 0)] }
-  expect(texts(floorPlanBody(one, [])).map(e => e.text)).toEqual(['1) 120.0″', '2) 60.0″', '3) 120.0″', '4) 60.0″'])
+  expect(texts(floorPlanBody(one, [], ALL_SHOWN)).map(e => e.text)).toEqual(['1) 120.0″', '2) 60.0″', '3) 120.0″', '4) 60.0″'])
 })
 
 test('the Floor Plan SVG labels each Opening with its width', () => {
@@ -77,4 +78,19 @@ test('an open Room is drawn as an unfilled line, never with two fills', () => {
   const s = svg(open)
   expect(s).toContain('<polyline class="room" fill="none"')
   expect(s).not.toMatch(/fill="[^"]*"[^>]* fill=/)
+})
+
+test('a Wall label shows its number, its length, both or neither', () => {
+  const show = (wallNumber: boolean, wallLength: boolean) => ({ ...ALL_SHOWN, wallNumber, wallLength })
+  expect([show(true, true), show(false, true), show(true, false), show(false, false)].map(s => wallText(2, 150, s)))
+    .toEqual(['3) 150.0″', '150.0″', '3', ''])
+})
+
+test('labels toggled off leave the Floor Plan on screen, and the rest close up under the first', () => {
+  const one: Floor = { ...floor, rooms: [{ ...room('k', 'Kitchen', 0, 0), ceilingHeight: 96 }] }
+  const body = floorPlanBody(one, [], { ...ALL_SHOWN, name: false, wallNumber: false, wallLength: false })
+  const texts = parse(body).filter(e => e.name === 'text')
+  expect(texts.map(e => e.attrs.class)).toEqual(['area', 'ceiling'])
+  // Sq ft moves up to the Room's centre, where the name was.
+  expect(Number(texts[0].attrs.y)).toBe(Number(parse(floorPlanBody(one, [], ALL_SHOWN)).find(e => e.attrs.class === 'name')!.attrs.y))
 })

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 
 import { planOutline, type Floor, type Room } from './core/house'
 import { wallThicknesses } from './core/walls'
 import { floorPlanBody } from './core/planSvg'
+import type { Shown } from './core/labels'
 import { parseMeasurement } from './core/measurement'
 import { bounds, type Outline, type Point } from './core/room'
 
@@ -9,6 +10,7 @@ interface Props {
   floor: Floor
   /** Another Floor's Room outlines, drawn faintly underneath and never editable. */
   reference: Outline[]
+  show: Shown
   selected: string | null
   onSelect: (roomId: string) => void
   onMove: (roomId: string, x: number, y: number) => void
@@ -21,7 +23,7 @@ type Gesture = { kind: 'pan' } | { kind: 'room'; id: string; start: Point } | { 
 const moved = (room: Room, dx: number, dy: number): Room => ({ ...room, placement: { ...room.placement, x: room.placement.x + dx, y: room.placement.y + dy } })
 
 /** The Floor Plan: drag Rooms, drag the background to pan, pinch or wheel to zoom. */
-export function FloorPlan({ floor, reference, selected, onSelect, onMove }: Props) {
+export function FloorPlan({ floor, reference, show, selected, onSelect, onMove }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [view, setView] = useState<View>({ tx: 0, ty: 0, k: 1 })
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null)
@@ -123,7 +125,7 @@ export function FloorPlan({ floor, reference, selected, onSelect, onMove }: Prop
   return (
     <svg ref={svg} className={reference.length ? 'plan has-reference' : 'plan'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`${floor.name} Floor Plan`} fontFamily="sans-serif" textAnchor="middle" dominantBaseline="central">
         {/* The same drawing as the SVG export, in plan inches; this transform is the pan and zoom. */}
-        <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`} dangerouslySetInnerHTML={{ __html: floorPlanBody(shown, reference, selected ?? undefined) }} />
+        <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`} dangerouslySetInnerHTML={{ __html: floorPlanBody(shown, reference, show, selected ?? undefined) }} />
     </svg>
   )
 }

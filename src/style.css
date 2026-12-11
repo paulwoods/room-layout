@@ -62,6 +62,10 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
 .add-opening input { flex: 1 1 8rem; }
 .add-opening button { flex-basis: 100%; }
 .outline .opening { stroke-linecap: butt; }
+.show-labels { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-bottom: .25rem; font-size: .9rem; }
+/* The whole label is the tap target; the box itself stays small. */
+.show-labels label { display: flex; align-items: center; gap: .35rem; min-height: 40px; cursor: pointer; }
+.show-labels input { flex: none; min-height: 0; padding: 0; margin: 0; width: 1.1rem; height: 1.1rem; }
 .export { display: flex; gap: .5rem; margin-top: 1rem; align-items: center; }
 .export button { flex: 1; }
 /* Desktop: forms on the left, the drawing on the right, pinned at the window's height while the forms scroll. */
@@ -70,8 +74,8 @@ input[aria-invalid="true"] { outline: 2px solid #c0392b; }
   main.split { max-width: none; padding-right: 5rem; padding-bottom: 1rem; display: grid; grid-template: "head drawing" auto "forms drawing" 1fr / 28rem 1fr; column-gap: 1.5rem; }
   .split > .head { grid-area: head; }
   .split > .forms { grid-area: forms; }
-  .split > .drawing { grid-area: drawing; position: sticky; top: 1rem; align-self: start; height: calc(100vh - 2rem); }
-  .split .plan, .split .outline { height: 100%; max-height: none; }
+  .split > .drawing { grid-area: drawing; position: sticky; top: 1rem; align-self: start; height: calc(100vh - 2rem); display: flex; flex-direction: column; }
+  .split .plan, .split .outline { flex: 1; min-height: 0; height: auto; max-height: none; }
   .undo:has(~ main.split) { flex-direction: column; }
 }
 .print-page { display: none; }

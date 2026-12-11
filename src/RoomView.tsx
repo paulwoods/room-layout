@@ -1,10 +1,11 @@
 import { createContext, useContext, useRef, useState, type FormEvent } from 'react'
-import { planLabels } from './core/labels'
+import { planLabels, type Shown } from './core/labels'
 import type { Opening, Room } from './core/house'
 import type { RoomOpening } from './core/openings'
 import { parseAngle, parseDistance, parseMeasurement } from './core/measurement'
 import { CLOSURE_GAP_LIMIT, closings, outline, type Closure, type Wall } from './core/room'
 import { OutlineDrawing } from './OutlineDrawing'
+import { ShowLabels } from './ShowLabels'
 
 /** Bumped on every undo or redo; keys the uncontrolled inputs so they show the restored Room. */
 export const Rewinds = createContext(0)
@@ -27,11 +28,13 @@ interface Props {
   openings: RoomOpening[]
   onOpening: (opening: Opening, editing?: string) => void
   onDeleteOpening: (id: string) => void
+  show: Shown
+  onShow: (show: Shown) => void
   back: string
   onBack: () => void
 }
 
-export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWall, onDeleteWall, openings, onOpening, onDeleteOpening, back, onBack }: Props) {
+export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWall, onDeleteWall, openings, onOpening, onDeleteOpening, show, onShow, back, onBack }: Props) {
   const [next, setNext] = useState('')
   const [insertAfter, setInsertAfter] = useState<number | null>(null)
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
@@ -72,7 +75,8 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
         <h1>{room.name}</h1>
       </div>
       <div className="drawing">
-        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} />
+        <ShowLabels show={show} onChange={onShow} />
+        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} show={show} />
       </div>
       <div className="forms">
         <label className="ceiling">

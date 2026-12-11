@@ -1,6 +1,23 @@
 // Plan labels: the text a Room shows on the Floor Plan, in the Room's own coordinates.
 import type { Room } from './house'
+import { inches } from './measurement'
 import { outline, round, roundPoint, type Point } from './room'
+
+/** Which labels a drawing shows; the drawings on screen follow the toggles above them, the exports show all but Wall numbers. */
+export interface Shown { name: boolean; area: boolean; ceiling: boolean; wallNumber: boolean; wallLength: boolean; openingLength: boolean }
+export const ALL_SHOWN: Shown = { name: true, area: true, ceiling: true, wallNumber: true, wallLength: true, openingLength: true }
+
+/** Wall `i`'s label: `3) 12.0″`, `12.0″`, `3`, or empty. */
+export const wallText = (i: number, length: number, show: Shown) =>
+  [show.wallNumber && `${i + 1}${show.wallLength ? ')' : ''}`, show.wallLength && inches(length)].filter(Boolean).join(' ')
+
+/** The lines at a Room's centre, top to bottom, each with what it is. */
+export const centreLines = (labels: PlanLabels, show: Shown) =>
+  ([
+    ['name', show.name && labels.name],
+    ['area', show.area && labels.area !== null && `${labels.area.toFixed(1)} sq ft`],
+    ['ceiling', show.ceiling && labels.ceilingHeight !== undefined && `Ceiling ${inches(labels.ceilingHeight)}`],
+  ] as const).filter((line): line is [typeof line[0], string] => !!line[1])
 
 export interface PlanLabels {
   name: string

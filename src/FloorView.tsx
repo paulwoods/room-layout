@@ -9,6 +9,7 @@ import { count } from './format'
 import { FloorPlan, SelectedRoom } from './FloorPlan'
 import { AddForm, RenameForm } from './NameForms'
 import { RoomView } from './RoomView'
+import { ShowLabels, useShown } from './ShowLabels'
 
 interface Props {
   house: House
@@ -24,6 +25,8 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
   const [referenceId, setReferenceId] = useState('')
   const [renaming, setRenaming] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  // Held here, not in RoomView, so the Room screen's toggles carry back to the Floor Plan.
+  const [show, setShow] = useShown()
   const others = house.floors.filter(f => f.id !== floor.id)
   const reference = referenceOutlines(house, referenceId)
 
@@ -40,6 +43,8 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
         openings={roomOpenings(floor, room.id)}
         onOpening={(o, editing) => onChange(putOpening(house, o), editing)}
         onDeleteOpening={id => onChange(deleteOpening(house, id))}
+        show={show}
+        onShow={setShow}
         back={floor.name}
         onBack={onBack}
       />
@@ -62,7 +67,8 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
         )}
       </div>
       <div className="drawing">
-        <FloorPlan floor={floor} reference={reference} selected={selected} onSelect={setSelected} onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))} />
+        <ShowLabels show={show} onChange={setShow} />
+        <FloorPlan floor={floor} reference={reference} show={show} selected={selected} onSelect={setSelected} onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))} />
       </div>
       <div className="forms">
         <SelectedRoom
