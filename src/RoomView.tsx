@@ -187,9 +187,9 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
   )
 }
 
-const KINDS = { door: 'Door', window: 'Window' }
+const KINDS = { door: 'Door', window: 'Window', archway: 'Archway' }
 
-/** Doors and Windows: each placed on a Wall by its distance from the Wall's starting Corner, and its width. */
+/** Doors, Windows and Archways: each placed on a Wall by its distance from the Wall's starting Corner, and its width. */
 function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
   roomId: string
   wallCount: number
@@ -232,13 +232,14 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
 
   return (
     <section className="openings">
-      <h2>Doors and Windows</h2>
+      <h2>Doors, Windows and Archways</h2>
       <ol className="walls">
         {openings.map(o => (
           <li key={`${o.id}-${rewinds}`}>
-            <select aria-label="Door or Window" value={o.kind} onChange={e => edit(o, { kind: e.target.value as Opening['kind'] })}>
+            <select aria-label="Door, Window or Archway" value={o.kind} onChange={e => edit(o, { kind: e.target.value as Opening['kind'] })}>
               <option value="door">Door</option>
               <option value="window">Window</option>
+              <option value="archway">Archway</option>
             </select>
             <select aria-label={`${KINDS[o.kind]}'s Wall`} value={o.wall} onChange={e => edit(o, { wall: Number(e.target.value) })}>{wallOptions}</select>
             <button aria-label={`Delete ${KINDS[o.kind]} on Wall ${o.wall + 1}`} onClick={() => onDelete(o.id)}>✕</button>
@@ -249,9 +250,10 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
         ))}
       </ol>
       <form onSubmit={add} className="add-opening">
-        <select aria-label="New Opening: Door or Window" value={kind} onChange={e => setKind(e.target.value as Opening['kind'])}>
+        <select aria-label="New Opening: Door, Window or Archway" value={kind} onChange={e => setKind(e.target.value as Opening['kind'])}>
           <option value="door">Door</option>
           <option value="window">Window</option>
+          <option value="archway">Archway</option>
         </select>
         <select aria-label="New Opening's Wall" value={wall} onChange={e => setWall(Number(e.target.value))}>{wallOptions}</select>
         <input inputMode="decimal" placeholder="from Corner" aria-label="New Opening: distance from the Wall's starting Corner in inches" value={offset} onChange={e => setOffset(e.target.value)} aria-invalid={offset !== '' && newOffset === null} />

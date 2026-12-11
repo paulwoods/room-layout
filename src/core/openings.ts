@@ -1,4 +1,4 @@
-// Openings: Doors and Windows, recorded once on their Floor against the Wall of the Room they were entered from,
+// Openings: Doors, Windows and Archways, recorded once on their Floor against the Wall of the Room they were entered from,
 // shown in every Room they touch, and drawn on the Floor Plan.
 import { changeFloor, floorOf, type Floor, type House, type Opening } from './house'
 import { along, faces, floorWalls, hasWall, sharing, type PlanWall } from './walls'

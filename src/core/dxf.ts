@@ -6,7 +6,7 @@ import { planLabels, upright } from './labels'
 import { inches as display } from './measurement'
 import type { Point } from './room'
 
-const LAYERS = ['ROOMS', 'EXTERNAL-WALLS', 'SHARED-WALLS', 'DOORS', 'WINDOWS', 'ROOM-NAMES', 'WALL-LENGTHS', 'AREAS', 'CEILING-HEIGHTS', 'OPENING-WIDTHS']
+const LAYERS = ['ROOMS', 'EXTERNAL-WALLS', 'SHARED-WALLS', 'DOORS', 'WINDOWS', 'ROOM-NAMES', 'WALL-LENGTHS', 'AREAS', 'CEILING-HEIGHTS', 'OPENING-WIDTHS', 'ARCHWAYS']
 
 const inches = (n: number) => display(n, '"')
 
@@ -23,7 +23,7 @@ function text(layer: string, value: string, at: Point, height: number, angle = 0
   return [0, 'TEXT', 8, layer, 10, at.x, 20, at.y, 30, 0, 40, height, 1, value.replace(/\s+/g, ' '), 50, angle, 72, 1, 11, at.x, 21, at.y, 31, 0, 73, 2]
 }
 
-/** The Floor as DXF text: one closed polyline per Room, wall band, Door and Window, and a TEXT per label, each kind on its own layer. */
+/** The Floor as DXF text: one closed polyline per Room, wall band and Opening, and a TEXT per label, each kind on its own layer. */
 export function floorDxf(floor: Floor): string {
   // floorWalls lists a Shared Wall once from each Room; keep the first, matched by its corners.
   const seen = new Set<string>()
@@ -47,7 +47,7 @@ export function floorDxf(floor: Floor): string {
     }),
     ...walls.flatMap(w => polyline(w.kind === 'shared' ? 'SHARED-WALLS' : 'EXTERNAL-WALLS', w.band, true)),
     ...floorOpenings(floor).flatMap(o => [
-      ...polyline(o.kind === 'door' ? 'DOORS' : 'WINDOWS', o.band, true),
+      ...polyline(`${o.kind.toUpperCase()}S`, o.band, true),
       ...text('OPENING-WIDTHS', inches(o.width), o.at, 4, o.angle),
     ]),
   ]

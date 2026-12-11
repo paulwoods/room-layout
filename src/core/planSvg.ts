@@ -6,10 +6,11 @@ import { planLabels, upright } from './labels'
 import { inches } from './measurement'
 import { bounds, type Outline, type Point } from './room'
 
-/** Door and Window colours, for the Floor Plan and the Room outline alike. */
+/** Door, Window and Archway colours, for the Floor Plan and the Room outline alike. */
 export const OPENING_COLOURS: Record<Opening['kind'], { fill: string; stroke: string }> = {
   door: { fill: '#fbd38d', stroke: '#b7791f' },
   window: { fill: '#bee3f8', stroke: '#2b6cb0' },
+  archway: { fill: '#c6f6d5', stroke: '#2f855a' },
 }
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')

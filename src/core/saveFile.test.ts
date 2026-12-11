@@ -14,6 +14,7 @@ test('a save-file round-trips to an identical House', () => {
   house = rotateRoom(moveRoom(house, kitchen, 30.2, -12), kitchen)
   house = setWallThickness(house, kitchen, 1, 10)
   house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 0, offset: 12.5, width: 32 })
+  house = putOpening(house, { id: 'a', kind: 'archway', room: kitchen, wall: 1, offset: 5, width: 36 })
   expect(parseSaveFile(toSaveFile(house))).toEqual(house)
 })
 
@@ -27,7 +28,7 @@ test.each([
   ['a Room rotated 45°', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "placement": {"x": 0, "y": 0, "rotation": 45}, "walls": []}]}]}}'],
   ['a text ceiling height', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "ceilingHeight": "96", "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": []}]}]}}'],
   ['a text Wall thickness', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "wallThickness": {"1": "8"}, "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": []}]}]}}'],
-  ['an Opening that is neither Door nor Window', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [], "openings": [{"id": "o", "kind": "hatch", "room": "r", "wall": 0, "offset": 10, "width": 30}]}]}}'],
+  ['an Opening that is not a Door, Window or Archway', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [], "openings": [{"id": "o", "kind": "hatch", "room": "r", "wall": 0, "offset": 10, "width": 30}]}]}}'],
   ['an Opening with a text width', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [], "openings": [{"id": "o", "kind": "door", "room": "r", "wall": 0, "offset": 10, "width": "30"}]}]}}'],
   ['an Opening on a Wall that is not there', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": [{"length": 120, "turn": "left"}]}], "openings": [{"id": "o", "kind": "door", "room": "r", "wall": 9, "offset": 10, "width": 30}]}]}}'],
   ['an Opening in a Room that is not there', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [], "openings": [{"id": "o", "kind": "door", "room": "ghost", "wall": 0, "offset": 10, "width": 30}]}]}}'],
