@@ -7,8 +7,8 @@ import { outline, round, roundPoint, type Point } from './room'
  * Which labels a drawing shows, and their text size as a percentage of the drawing's own.
  * The drawings on screen, and the SVG and PDF downloads, follow the controls above them; the DXF shows everything.
  */
-export interface Shown { name: boolean; area: boolean; ceiling: boolean; wallNumber: boolean; wallLength: boolean; openingLength: boolean; startCorner: boolean; textSize: number }
-export const ALL_SHOWN: Shown = { name: true, area: true, ceiling: true, wallNumber: true, wallLength: true, openingLength: true, startCorner: true, textSize: 100 }
+export interface Shown { name: boolean; area: boolean; ceiling: boolean; wallNumber: boolean; wallLength: boolean; openingLength: boolean; startCorner: boolean; legend: boolean; textSize: number }
+export const ALL_SHOWN: Shown = { name: true, area: true, ceiling: true, wallNumber: true, wallLength: true, openingLength: true, startCorner: true, legend: true, textSize: 100 }
 
 /** Wall `i`'s label: `3) 12.0″`, `12.0″`, `3`, or empty. */
 export const wallText = (i: number, length: number, show: Shown) =>

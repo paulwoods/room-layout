@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ALL_SHOWN, type Shown } from './core/labels'
+import { OPENING_COLOURS, WALL_COLOURS } from './core/planSvg'
 
 const KEY = 'room-layout:shown-labels'
 const NAMES: Record<Exclude<keyof Shown, 'textSize'>, string> = {
-  name: 'Name', area: 'Sq ft', ceiling: 'Ceiling', wallNumber: 'Wall #', wallLength: 'Wall length', openingLength: 'Opening length', startCorner: 'Start dot',
+  name: 'Name', area: 'Sq ft', ceiling: 'Ceiling', wallNumber: 'Wall #', wallLength: 'Wall length', openingLength: 'Opening length', startCorner: 'Start dot', legend: 'Legend',
 }
 
 /** Which labels the drawings show, remembered in this browser for every House. */
@@ -13,9 +14,17 @@ export function useShown() {
   return [show, setShow] as const
 }
 
-/** The row of label toggles and text size above a drawing. */
-export function ShowLabels({ show, onChange }: { show: Shown; onChange: (show: Shown) => void }) {
+const OPENING_NAMES = { door: 'Door', window: 'Window', archway: 'Archway', fireplace: 'Fireplace' }
+
+/** The row of label toggles and text size above a drawing, then the colour legend when shown. The Floor Plan also draws Walls; the Room outline draws Openings as plain strokes. */
+export function ShowLabels({ show, onChange, walls = false }: { show: Shown; onChange: (show: Shown) => void; walls?: boolean }) {
+  const swatches = [
+    ...(Object.keys(OPENING_NAMES) as (keyof typeof OPENING_NAMES)[]).map(k =>
+      [OPENING_NAMES[k], walls ? OPENING_COLOURS[k].fill : OPENING_COLOURS[k].stroke, OPENING_COLOURS[k].stroke] as const),
+    ...(walls ? [['External Wall', WALL_COLOURS.external, WALL_COLOURS.external], ['Shared Wall', WALL_COLOURS.shared, WALL_COLOURS.shared]] as const : []),
+  ]
   return (
+    <>
     <div className="show-labels" role="group" aria-label="Labels to show">
       {(Object.keys(NAMES) as (keyof typeof NAMES)[]).map(k => (
         <label key={k}>
@@ -29,5 +38,11 @@ export function ShowLabels({ show, onChange }: { show: Shown; onChange: (show: S
         <button aria-label="Larger text" disabled={show.textSize >= 200} onClick={() => onChange({ ...show, textSize: show.textSize + 10 })}>A+</button>
       </span>
     </div>
+    {show.legend && (
+      <ul className="legend" aria-label="Colour legend">
+        {swatches.map(([name, fill, stroke]) => <li key={name}><span style={{ background: fill, borderColor: stroke }} />{name}</li>)}
+      </ul>
+    )}
+    </>
   )
 }

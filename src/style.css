@@ -70,6 +70,9 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .text-size { display: flex; align-items: center; gap: .35rem; }
 .text-size button { min-height: 40px; padding: 0 .6rem; }
 .text-size output { min-width: 3.2em; text-align: center; }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; padding: 0; margin: 0 0 .5rem; font-size: .85rem; }
+.legend li { display: flex; align-items: center; gap: .35rem; }
+.legend span { width: 1.4rem; height: .7rem; border: 1px solid; }
 .export { display: flex; gap: .5rem; margin-top: 1rem; align-items: center; }
 .export button { flex: 1; }
 /* Desktop: forms on the left, the drawing on the right, pinned at the window's height while the forms scroll. */

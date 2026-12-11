@@ -14,6 +14,9 @@ export const OPENING_COLOURS: Record<Opening['kind'], { fill: string; stroke: st
   fireplace: { fill: '#fed7d7', stroke: '#c53030' },
 }
 
+/** External and Shared Wall colours on the Floor Plan. */
+export const WALL_COLOURS = { external: '#4a5568', shared: '#a0aec0' }
+
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const r = (n: number) => Math.round(n * 10) / 10 || 0
 /** Plan y points up; SVG y points down, so y is negated. */
@@ -34,7 +37,7 @@ function draw(floor: Floor, reference: Outline[], show: Shown, selected?: string
   const text = (font * show.textSize) / 100
   const body = [
     reference.length ? `<g class="reference" fill="#888" fill-opacity=".12" stroke="#888" stroke-dasharray="${font / 2} ${font / 4}">${reference.map(o => shape(o, '')).join('')}</g>` : '',
-    ...walls.map(w => `<polygon class="wall ${w.kind}" fill="${w.kind === 'external' ? '#4a5568' : '#a0aec0'}" points="${pts(w.band)}"/>`),
+    ...walls.map(w => `<polygon class="wall ${w.kind}" fill="${WALL_COLOURS[w.kind]}" points="${pts(w.band)}"/>`),
     ...floor.rooms.map((room, i) => {
       const o = outlines[i], labels = planLabels(room), at = toPlan(room, labels.at)
       const below = (lines: number) => ({ x: at.x, y: r(at.y - lines * text * 1.1) })
