@@ -12,18 +12,19 @@ interface Props {
   reference: Outline[]
   show: Shown
   selected: string | null
-  onSelect: (roomId: string) => void
+  onSelect: (roomId: string | null) => void
   onMove: (roomId: string, x: number, y: number) => void
   onOpen: (roomId: string) => void
 }
 
 /** Screen pixels from plan inches: screen = t + plan * k, with plan y flipped (plan y points up). */
 interface View { tx: number; ty: number; k: number }
-type Gesture = { kind: 'pan' } | { kind: 'room'; id: string; start: Point } | { kind: 'pinch' }
+/** A pan from the background keeps where it began: one that never moves is a click there, which clears the selection. */
+type Gesture = { kind: 'pan'; start?: Point } | { kind: 'room'; id: string; start: Point } | { kind: 'pinch' }
 
 const moved = (room: Room, dx: number, dy: number): Room => ({ ...room, placement: { ...room.placement, x: room.placement.x + dx, y: room.placement.y + dy } })
 
-/** The Floor Plan: drag Rooms, double-click one to open it, drag the background to pan, pinch or wheel to zoom. */
+/** The Floor Plan: drag Rooms, click the background to clear the selection, double-click a Room to open it, drag the background to pan, pinch or wheel to zoom. */
 export function FloorPlan({ floor, reference, show, selected, onSelect, onMove, onOpen }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [view, setView] = useState<View>({ tx: 0, ty: 0, k: 1 })
@@ -90,7 +91,7 @@ export function FloorPlan({ floor, reference, show, selected, onSelect, onMove, 
     if (id) onSelect(id)
     // A locked Room is selected but not dragged: the drag pans instead.
     const locked = floor.rooms.find(r => r.id === id)?.placement.locked
-    gesture.current = id && !locked ? { kind: 'room', id, start: local(e) } : { kind: 'pan' }
+    gesture.current = id && !locked ? { kind: 'room', id, start: local(e) } : { kind: 'pan', ...(!id && { start: local(e) }) }
   }
 
   function move(e: PointerEvent<SVGSVGElement>) {
@@ -113,6 +114,8 @@ export function FloorPlan({ floor, reference, show, selected, onSelect, onMove, 
   }
 
   function up(e: PointerEvent<SVGSVGElement>) {
+    const g = gesture.current, p = local(e)
+    if (g?.kind === 'pan' && g.start && Math.hypot(p.x - g.start.x, p.y - g.start.y) < 4) onSelect(null)
     pointers.current.delete(e.pointerId)
     if (gesture.current?.kind === 'room' && drag) {
       const room = floor.rooms.find(r => r.id === drag.id)!
