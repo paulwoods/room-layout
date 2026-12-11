@@ -31,12 +31,12 @@ export interface Floor {
 }
 
 /**
- * A Door, Window or Archway, recorded once on its Floor against the Wall of the Room it was entered from.
- * In a Shared Wall it is found from the other Room by geometry, so it is never stored twice.
+ * A Door, Window, Archway or Fireplace, recorded once on its Floor against the Wall of the Room it was entered from.
+ * In a Shared Wall it is found from the other Room by geometry, so it is never stored twice; a Fireplace is a recess on its own side only.
  */
 export interface Opening {
   id: string
-  kind: 'door' | 'window' | 'archway'
+  kind: 'door' | 'window' | 'archway' | 'fireplace'
   room: string
   wall: number
   /** Inches from the Wall's starting Corner to the near edge of the Opening. */

@@ -2,7 +2,7 @@ import { createContext, useContext, useRef, useState, type FormEvent } from 'rea
 import { planLabels } from './core/labels'
 import type { Opening, Room } from './core/house'
 import type { RoomOpening } from './core/openings'
-import { parseAngle, parseMeasurement } from './core/measurement'
+import { parseAngle, parseDistance, parseMeasurement } from './core/measurement'
 import { CLOSURE_GAP_LIMIT, closings, outline, type Closure, type Wall } from './core/room'
 import { OutlineDrawing } from './OutlineDrawing'
 
@@ -187,9 +187,9 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
   )
 }
 
-const KINDS = { door: 'Door', window: 'Window', archway: 'Archway' }
+const KINDS = { door: 'Door', window: 'Window', archway: 'Archway', fireplace: 'Fireplace' }
 
-/** Doors, Windows and Archways: each placed on a Wall by its distance from the Wall's starting Corner, and its width. */
+/** Doors, Windows, Archways and Fireplaces: each placed on a Wall by its distance from the Wall's starting Corner, and its width. */
 function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
   roomId: string
   wallCount: number
@@ -202,7 +202,7 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
   const [wall, setWall] = useState(0)
   const [offset, setOffset] = useState('')
   const [width, setWidth] = useState('')
-  const newOffset = parseMeasurement(offset), newWidth = parseMeasurement(width)
+  const newOffset = parseDistance(offset), newWidth = parseMeasurement(width)
   const wallOptions = Array.from({ length: wallCount }, (_, i) => <option key={i} value={i}>Wall {i + 1}</option>)
 
   function add(event: FormEvent) {
@@ -223,7 +223,7 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
       defaultValue={o[field]}
       {...oneUndoStep}
       onChange={e => {
-        const value = parseMeasurement(e.target.value)
+        const value = (field === 'offset' ? parseDistance : parseMeasurement)(e.target.value)
         e.target.setAttribute('aria-invalid', String(value === null))
         if (value !== null) edit(o, { [field]: value }, `${o.id} ${field}`)
       }}
@@ -232,14 +232,15 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
 
   return (
     <section className="openings">
-      <h2>Doors, Windows and Archways</h2>
+      <h2>Doors, Windows, Archways and Fireplaces</h2>
       <ol className="walls">
         {openings.map(o => (
           <li key={`${o.id}-${rewinds}`}>
-            <select aria-label="Door, Window or Archway" value={o.kind} onChange={e => edit(o, { kind: e.target.value as Opening['kind'] })}>
+            <select aria-label="Door, Window, Archway or Fireplace" value={o.kind} onChange={e => edit(o, { kind: e.target.value as Opening['kind'] })}>
               <option value="door">Door</option>
               <option value="window">Window</option>
               <option value="archway">Archway</option>
+              <option value="fireplace">Fireplace</option>
             </select>
             <select aria-label={`${KINDS[o.kind]}'s Wall`} value={o.wall} onChange={e => edit(o, { wall: Number(e.target.value) })}>{wallOptions}</select>
             <button aria-label={`Delete ${KINDS[o.kind]} on Wall ${o.wall + 1}`} onClick={() => onDelete(o.id)}>✕</button>
@@ -250,10 +251,11 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
         ))}
       </ol>
       <form onSubmit={add} className="add-opening">
-        <select aria-label="New Opening: Door, Window or Archway" value={kind} onChange={e => setKind(e.target.value as Opening['kind'])}>
+        <select aria-label="New Opening: Door, Window, Archway or Fireplace" value={kind} onChange={e => setKind(e.target.value as Opening['kind'])}>
           <option value="door">Door</option>
           <option value="window">Window</option>
           <option value="archway">Archway</option>
+          <option value="fireplace">Fireplace</option>
         </select>
         <select aria-label="New Opening's Wall" value={wall} onChange={e => setWall(Number(e.target.value))}>{wallOptions}</select>
         <input inputMode="decimal" placeholder="from Corner" aria-label="New Opening: distance from the Wall's starting Corner in inches" value={offset} onChange={e => setOffset(e.target.value)} aria-invalid={offset !== '' && newOffset === null} />

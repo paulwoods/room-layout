@@ -17,6 +17,15 @@ function kitchenAndHall() {
   return { house: moveRoom(house, hall, 125, 10), kitchen, hall }
 }
 
+test('a Fireplace on a Shared Wall shows only in the Room it was entered from', () => {
+  let { house, kitchen, hall } = kitchenAndHall()
+  house = putOpening(house, { id: 'f', kind: 'fireplace', room: kitchen, wall: 1, offset: 10, width: 30 })
+  const floor = house.floors[0]
+  expect(roomOpenings(floor, kitchen).map(o => o.id)).toEqual(['f'])
+  expect(roomOpenings(floor, hall)).toEqual([])
+  expect(floorOpenings(floor)).toHaveLength(1)
+})
+
 test('a Door added from the kitchen side of a Shared Wall is recorded once and shows in both Rooms', () => {
   let { house, kitchen, hall } = kitchenAndHall()
   // The Kitchen's east Wall runs north from (120, 0); the Door spans y 10 to 40.

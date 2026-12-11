@@ -96,6 +96,14 @@ test('an Archway is on the archways layer', () => {
   expect(dxf.on('ARCHWAYS')).toHaveLength(1)
 })
 
+test('a Fireplace is on the fireplaces layer', () => {
+  let house = kitchenAndHall()
+  house = putOpening(house, { id: 'f', kind: 'fireplace', room: house.floors[0].rooms[0].id, wall: 0, offset: 40, width: 36 })
+  const dxf = parse(floorDxf(house.floors[0]))
+  expect(dxf.layers).toContain('FIREPLACES')
+  expect(dxf.on('FIREPLACES')).toHaveLength(1)
+})
+
 test('each kind of label is on its own layer, at plan position', () => {
   const texts = parse(floorDxf(kitchenAndHall().floors[0])).texts
   const on = (layer: string) => texts.filter(t => t.layer === layer).map(({ text, x, y, angle }) => ({ text, x, y, angle }))

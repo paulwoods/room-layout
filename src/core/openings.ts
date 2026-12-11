@@ -1,4 +1,4 @@
-// Openings: Doors, Windows and Archways, recorded once on their Floor against the Wall of the Room they were entered from,
+// Openings: Doors, Windows, Archways and Fireplaces, recorded once on their Floor against the Wall of the Room they were entered from,
 // shown in every Room they touch, and drawn on the Floor Plan.
 import { changeFloor, floorOf, type Floor, type House, type Opening } from './house'
 import { along, faces, floorWalls, hasWall, sharing, type PlanWall } from './walls'
@@ -33,6 +33,7 @@ export function roomOpenings(floor: Floor, roomId: string): RoomOpening[] {
     const length = outline(anchor.walls, anchor.closure).walls[o.wall]?.length ?? 0
     const overflows = o.offset + o.width > length
     if (o.room === roomId) return [{ ...o, overflows }]
+    if (o.kind === 'fireplace') return [] // a recess, not through the Wall: the Room behind doesn't see it
     // From the other side of a Shared Wall: find this Room's Wall facing the anchor Wall, and measure along it.
     const f = faces(anchor)[o.wall]
     const g = f && own.find(g => sharing(f, g))

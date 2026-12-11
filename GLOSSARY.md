@@ -53,7 +53,7 @@ The distance between where a Room's last Wall ends and where its first Wall bega
 _Avoid_: Error, drift, mismatch
 
 **Opening**:
-A gap through a Shared Wall or External Wall, recorded once and shown in every Room it touches; positioned by its distance from a Wall's starting Corner and sized by its width; either a Door, a Window or an Archway.
+A gap through, or a recess in, a Shared Wall or External Wall, recorded once and shown in every Room it opens into; positioned by its distance from a Wall's starting Corner and sized by its width; either a Door, a Window, an Archway or a Fireplace.
 _Avoid_: Aperture, hole
 
 **Door**:
@@ -65,6 +65,10 @@ An Opening for light or air, not walked through.
 **Archway**:
 An Opening people walk through with no door hung in it; its top may be square or arched.
 _Avoid_: Wall opening, passage, doorway, cased opening
+
+**Fireplace**:
+An Opening recessed into one side of a Wall for a fire; shown only in the Room it was entered from.
+_Avoid_: Hearth, chimney breast
 
 **Measurement**:
 A length the user measured in the house and entered by hand, in decimal inches to the nearest tenth.

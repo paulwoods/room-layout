@@ -6,7 +6,7 @@ import { planLabels, upright } from './labels'
 import { inches as display } from './measurement'
 import type { Point } from './room'
 
-const LAYERS = ['ROOMS', 'EXTERNAL-WALLS', 'SHARED-WALLS', 'DOORS', 'WINDOWS', 'ROOM-NAMES', 'WALL-LENGTHS', 'AREAS', 'CEILING-HEIGHTS', 'OPENING-WIDTHS', 'ARCHWAYS']
+const LAYERS = ['ROOMS', 'EXTERNAL-WALLS', 'SHARED-WALLS', 'DOORS', 'WINDOWS', 'ROOM-NAMES', 'WALL-LENGTHS', 'AREAS', 'CEILING-HEIGHTS', 'OPENING-WIDTHS', 'ARCHWAYS', 'FIREPLACES']
 
 const inches = (n: number) => display(n, '"')
 

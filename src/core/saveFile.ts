@@ -37,7 +37,7 @@ const isRoom = (r: any): r is Room =>
   && isPlacement(r.placement) && (r.ceilingHeight === undefined || isLength(r.ceilingHeight))
   && (r.wallThickness === undefined || (typeof r.wallThickness === 'object' && r.wallThickness !== null && Object.values(r.wallThickness).every(isLength)))
 const isOpening = (o: any): o is Opening =>
-  isText(o?.id) && ['door', 'window', 'archway'].includes(o.kind) && isText(o.room) && Number.isInteger(o.wall) && o.wall >= 0
+  isText(o?.id) && ['door', 'window', 'archway', 'fireplace'].includes(o.kind) && isText(o.room) && Number.isInteger(o.wall) && o.wall >= 0
   && isLength(o.offset) && isLength(o.width)
 const isFloor = (f: any): f is Floor => isNamed(f) && Array.isArray(f.rooms) && f.rooms.every(isRoom)
   && (f.openings === undefined || (Array.isArray(f.openings) && f.openings.every(isOpening)))

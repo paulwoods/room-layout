@@ -10,6 +10,11 @@ export function parseMeasurement(text: string): number | null {
   return tenths > 0 ? tenths / 10 : null
 }
 
+/** Parse a typed distance from a Corner: a Measurement, or 0 for right at the Corner. */
+export function parseDistance(text: string): number | null {
+  return /^0*(?:[.,]0*)?$/.test(text.trim()) && /\d/.test(text) ? 0 : parseMeasurement(text)
+}
+
 /** Parse a typed Corner angle in degrees, to the nearest tenth; a Corner is strictly between 0° and 180°. */
 export function parseAngle(text: string): number | null {
   const degrees = parseMeasurement(text)
