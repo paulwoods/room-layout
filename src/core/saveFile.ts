@@ -1,4 +1,4 @@
-// Save-file: one House per file, for moving a House between devices (ADR-0001).
+// Save-file: one House per file, for import, export and hand backups (ADR-0002). The server checks every saved House with checkHouse.
 import type { Floor, House, Opening, Placement, Room, StubWall } from './house'
 import { wallCount, type Wall } from './room'
 
@@ -17,9 +17,14 @@ export function parseSaveFile(text: string): House {
   }
   if (file?.format !== FORMAT) throw unreadable('it was not exported from Room Layout')
   if (file.version !== VERSION) throw unreadable(`it is version ${file.version}, and this app reads version ${VERSION}`)
-  if (!isHouse(file.house)) throw unreadable('its House is incomplete or damaged')
-  if (!isIntact(file.house)) throw unreadable('an Opening points at a Room or Wall that is not there')
-  return file.house
+  return checkHouse(file.house, unreadable)
+}
+
+/** The House itself, whole and consistent, or throw. */
+export function checkHouse(house: unknown, fail = (why: string) => new Error(why)): House {
+  if (!isHouse(house)) throw fail('its House is incomplete or damaged')
+  if (!isIntact(house)) throw fail('an Opening points at a Room or Wall that is not there')
+  return house
 }
 
 const unreadable = (why: string) => new Error(`This file is not a readable Room Layout save-file: ${why}.`)

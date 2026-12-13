@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createHouse, type House } from './core/house'
 import { record, redo, startHistory, undo, type History } from './core/history'
 import { parseSaveFile } from './core/saveFile'
 import { parentRoute, parseRoute, placeTitle, resolve, routePath, type Route } from './core/route'
-import { deleteHouse, loadHouses, saveHouse } from './storage'
+import { deleteHouse, loadHouses, onSaveTrouble, saveHouse, saveTrouble } from './storage'
 import { HouseView } from './HouseView'
 import { Rewinds } from './RoomView'
 import { AddForm } from './NameForms'
@@ -12,6 +12,9 @@ import { count } from './format'
 export function App() {
   const [houses, setHouses] = useState<House[]>([])
   const [loaded, setLoaded] = useState(false)
+  // Set when the Houses could not be fetched from the server.
+  const [unreachable, setUnreachable] = useState(false)
+  const trouble = useSyncExternalStore(onSaveTrouble, saveTrouble)
   const [route, setRoute] = useState(() => parseRoute(location.pathname))
   // Set when the URL the app was opened at leads nowhere; any navigation clears it.
   const [lost, setLost] = useState(false)
@@ -25,7 +28,7 @@ export function App() {
       setHouses(hs)
       setLost(!!resolve(hs, route).missing)
       setLoaded(true)
-    })
+    }, () => setUnreachable(true))
     const onPop = () => { setRoute(parseRoute(location.pathname)); setLost(false) }
     addEventListener('popstate', onPop)
     return () => removeEventListener('popstate', onPop)
@@ -55,30 +58,30 @@ export function App() {
     else go(parentRoute(place.route), 'push')
   }
 
-  async function updateHouse(house: House, editing?: string) {
+  function updateHouse(house: House, editing?: string) {
     setHistory(h => h && record(h, house, editing))
     setHouses(hs => hs.map(h => (h.id === house.id ? house : h)))
-    await saveHouse(house)
+    saveHouse(house)
   }
 
-  async function step(to: (h: History) => History) {
+  function step(to: (h: History) => History) {
     const next = to(history!)
     if (next === history) return
     const house = next.present
     setHistory(next)
     setRewinds(n => n + 1)
     setHouses(hs => hs.map(h => (h.id === house.id ? house : h)))
-    await saveHouse(house)
+    saveHouse(house)
   }
 
-  async function addHouse(name: string) {
+  function addHouse(name: string) {
     const house = createHouse(name)
-    await saveHouse(house)
+    saveHouse(house)
     setHouses(hs => [...hs, house])
   }
 
-  async function removeHouse(id: string) {
-    await deleteHouse(id)
+  function removeHouse(id: string) {
+    deleteHouse(id)
     setHouses(hs => hs.filter(h => h.id !== id))
     go({}, 'replace')
   }
@@ -98,11 +101,27 @@ export function App() {
       && !confirm(`You already have a House named "${house.name}". Import this one as a separate House? Your existing House is not changed.`)) return
     // Never overwrite: an imported House whose id is already here gets a new one.
     if (houses.some(h => h.id === house.id)) house = { ...house, id: crypto.randomUUID() }
-    await saveHouse(house)
+    saveHouse(house)
     setHouses(hs => [...hs, house])
   }
 
+  if (unreachable) {
+    return (
+      <main>
+        <h1>Can't reach the server</h1>
+        <p>Your Houses are kept on the server, and it could not be reached.</p>
+        <button className="wide" onClick={() => location.reload()}>Try again</button>
+      </main>
+    )
+  }
+
   if (!loaded) return null
+
+  const banner = trouble && (
+    <p className="save-trouble" role="alert">
+      {trouble.message} {trouble.reload && <button onClick={() => location.reload()}>Reload</button>}
+    </p>
+  )
 
   if (lost) {
     const back = place.floor?.name ?? place.house?.name ?? 'Houses'
@@ -110,7 +129,7 @@ export function App() {
       <main>
         <button className="back" onClick={() => go(place.route, 'replace')}>‹ {back}</button>
         <h1>Not found</h1>
-        <p>This {place.missing} isn't in this browser.</p>
+        <p>This {place.missing} doesn't exist.</p>
       </main>
     )
   }
@@ -119,6 +138,7 @@ export function App() {
   if (house) {
     return (
       <Rewinds.Provider value={rewinds}>
+        {banner}
         <div className="undo">
           <button aria-label="Undo" disabled={!history.past.length} onClick={() => step(undo)}>↶</button>
           <button aria-label="Redo" disabled={!history.future.length} onClick={() => step(redo)}>↷</button>
@@ -131,6 +151,7 @@ export function App() {
 
   return (
     <main>
+      {banner}
       <h1>Houses</h1>
       <ul className="list">
         {houses.map(h => (

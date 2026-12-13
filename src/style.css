@@ -56,6 +56,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .undo { position: fixed; right: 1rem; bottom: 1rem; display: flex; gap: .5rem; z-index: 1; }
 .undo button { min-width: 48px; font-size: 1.2rem; box-shadow: 0 1px 4px #0004; }
 .undo ~ main { padding-bottom: 5rem; }
+.save-trouble { position: sticky; top: 0; z-index: 2; margin: 0; padding: .5rem 1rem; background: #fde8c8; border-bottom: 1px solid #c98a2b; }
 .openings li { flex-wrap: wrap; border-bottom: 1px solid #dde; padding-bottom: .5rem; }
 .openings label { display: flex; align-items: center; gap: .5rem; flex: 1 1 10rem; }
 .openings li .gap { flex-basis: 100%; margin: 0; }

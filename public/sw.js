@@ -1,4 +1,4 @@
-// Offline support. index.html is network-first (so a deploy is picked up),
+// The app's files offline; the Houses themselves need the server. index.html is network-first (so a deploy is picked up),
 // everything else is cache-first: Vite content-hashes asset names.
 // ponytail: superseded hashed assets are never evicted; prune on activate if the cache grows.
 const CACHE = 'room-layout'
@@ -17,7 +17,9 @@ self.addEventListener('activate', event => event.waitUntil(self.clients.claim())
 
 self.addEventListener('fetch', event => {
   const { request } = event
-  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return
+  const url = new URL(request.url)
+  // Houses come from the server every time (ADR-0002): never answered from the cache.
+  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
   event.respondWith((async () => {
     const cache = await caches.open(CACHE)
     if (request.mode === 'navigate') {

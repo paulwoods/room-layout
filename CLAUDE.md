@@ -8,6 +8,12 @@ After pushing a new `paulwoods/room-layout:<version>` image:
 
 Done when `https://rooms.mrpaulwoods.com/` serves the new build (its `/assets/index-*.js` hash changes).
 
+Since the move to Postgres (ADR-0002), the `room-layout` service needs, once, in `~/caddy`:
+
+- a `roomlayout` database and user in the shared `postgres` container, created as `init-app-db.sh` does for the other apps;
+- `room-layout.env` with `PGHOST=postgres`, `PGUSER`, `PGPASSWORD` and `PGDATABASE=roomlayout`, named in the service's `env_file`;
+- in the `Caddyfile`, `reverse_proxy room-layout:8080` (the image listens on 8080, not 80) and a `basic_auth` block like kitchen's, its bcrypt hash in `caddy.env`.
+
 ## Agent skills
 
 ### Issue tracker

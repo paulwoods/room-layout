@@ -2,3 +2,5 @@ node_modules
 dist
 .playwright-mcp
 .idea
+dist-server
+tsconfig.tsbuildinfo
