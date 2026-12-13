@@ -29,7 +29,7 @@ One enclosed space in the house, described by the closed outline of its Walls.
 _Avoid_: Space, area, zone
 
 **Locked Room**:
-A Room fixed in place on its Floor Plan: it cannot be moved, rotated, renamed, reshaped or deleted until it is unlocked.
+A Room held in place on its Floor Plan: it cannot be moved, rotated, renamed, reshaped or deleted until it is unlocked.
 _Avoid_: Frozen, pinned, fixed room
 
 **Wall**:
