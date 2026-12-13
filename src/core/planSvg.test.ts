@@ -137,3 +137,10 @@ test('the SVG file never shows a padlock, even for a Locked Room', () => {
   expect(floorPlanSvg(locked, ALL_SHOWN).svg).not.toContain('🔒')
   expect(floorPlanSvg(locked, { ...ALL_SHOWN, name: false }).svg).not.toContain('🔒')
 })
+
+test('the SVG download has the colour legend under the plan only when the Legend box is ticked', () => {
+  const legend = (on: boolean) => parse(floorPlanSvg(floor, { ...ALL_SHOWN, legend: on }).svg).filter(e => e.name === 'text' && ['Door', 'Window', 'Archway', 'Fireplace', 'Wall'].includes(e.text))
+  expect(legend(true).map(e => e.text)).toEqual(['Door', 'Window', 'Archway', 'Fireplace', 'Wall'])
+  expect(legend(false)).toEqual([])
+  expect(floorPlanSvg(floor, { ...ALL_SHOWN, legend: true }).height).toBeGreaterThan(floorPlanSvg(floor, { ...ALL_SHOWN, legend: false }).height)
+})
