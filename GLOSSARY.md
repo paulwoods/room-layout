@@ -28,6 +28,10 @@ _Avoid_: Underlay, overlay, ghost floor
 One enclosed space in the house, described by the closed outline of its Walls.
 _Avoid_: Space, area, zone
 
+**Locked Room**:
+A Room fixed in place on its Floor Plan: it cannot be moved, rotated, renamed, reshaped or deleted until it is unlocked.
+_Avoid_: Frozen, pinned, fixed room
+
 **Wall**:
 One straight side of a Room's outline, with a measured length; it stands as a 4.5″ physical wall beyond the outline, a Shared Wall where another Room faces it.
 _Avoid_: Side, edge, segment
