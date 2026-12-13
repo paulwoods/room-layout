@@ -9,6 +9,7 @@ import { count } from './format'
 import { FloorPlan, SelectedRoom } from './FloorPlan'
 import { AddForm, RenameForm } from './NameForms'
 import { RoomView } from './RoomView'
+import { splitRoom } from './core/split'
 import { ShowLabels, useShown } from './ShowLabels'
 
 interface Props {
@@ -37,6 +38,13 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
         room={room}
         onRoomChange={(changes, editing) => onChange(updateRoom(house, room.id, changes), editing)}
         onClosure={closure => onChange(setClosure(house, room.id, closure))}
+        onLock={locked => onChange(lockRoom(house, room.id, locked))}
+        onSplit={(wall, offset, name) => {
+          const out = splitRoom(house, room.id, wall, offset, name)
+          if ('error' in out) return out.error
+          onChange(out.house)
+          return null
+        }}
         onSetWall={(i, wall, editing) => onChange(setWall(house, room.id, i, wall), editing)}
         onInsertWall={(at, wall) => onChange(insertWall(house, room.id, at, wall))}
         onDeleteWall={i => onChange(deleteWall(house, room.id, i))}

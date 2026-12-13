@@ -36,6 +36,10 @@ _Avoid_: Space, area, zone
 A Room held in place on its Floor Plan: it cannot be moved, rotated, renamed, reshaped or deleted until it is unlocked.
 _Avoid_: Frozen, pinned, fixed room
 
+**Split**:
+Dividing a closed, unlocked Room in two along a real wall found across it: the new wall stands square off one of its Walls, placed by its near face's distance from that Wall's starting Corner, and runs straight across to the first Wall it meets, becoming a Shared Wall. The original Room keeps the part nearer the starting Corner; the far part becomes a new, named Room with the same Ceiling height. Each Opening and Stub Wall goes with the part it lies in, and a Split that would pass through one is refused.
+_Avoid_: Divide, cut, partition
+
 **Wall**:
 One straight side of a Room's outline, with a measured length; it stands as a 4.5″ physical wall beyond the outline, a Shared Wall where another Room faces it.
 _Avoid_: Side, edge, segment

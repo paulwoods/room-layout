@@ -12,12 +12,14 @@ import { bounds, type Outline } from './core/room'
  * The Room outline and its plan labels, scaled to fit. Plan y points up; SVG y points down, so y is negated.
  * A closed Room's walls and Openings are drawn as bands, as on the Floor Plan; an open Room's Openings as strokes along its Walls.
  */
-export function OutlineDrawing({ outline, labels, openings, bands, stubs, show, focus, onPick }: {
+export function OutlineDrawing({ outline, labels, openings, bands, stubs, show, focus, onPick, preview }: {
   outline: Outline; labels: PlanLabels; openings: Opening[]; bands: { walls: PlanWall[]; openings: PlanOpening[] }; stubs: StubBand[]; show: Shown
   /** The object whose row the cursor is in, drawn in HIGHLIGHT: `wall <i>`, or an Opening's or Stub Wall's id. */
   focus?: string | null
   /** Called with a Wall's, Opening's or Stub Wall's key, as `focus` names them, when it is clicked. */
   onPick?: (key: string) => void
+  /** A Split's new wall, in the Room's own coordinates, drawn dashed while it is entered. */
+  preview?: Outline['corners'] | null
 }) {
   const pick = (key: string) => onPick && { onClick: () => onPick(key), style: { cursor: 'pointer' } }
   const points = outline.corners.map(c => ({ x: c.x, y: -c.y }))
@@ -47,6 +49,7 @@ export function OutlineDrawing({ outline, labels, openings, bands, stubs, show, 
         return <line key={i} stroke="transparent" strokeWidth={font / 2} pointerEvents="stroke" x1={p.x} y1={p.y} x2={q.x} y2={q.y} {...pick(`wall ${i}`)} />
       })}
       {wallLine && <line stroke={HIGHLIGHT} strokeWidth={font / 2} x1={wallLine[0].x} y1={wallLine[0].y} x2={wallLine[1].x} y2={wallLine[1].y} />}
+      {preview && <polygon className="split" fill={WALL_COLOUR} stroke="#c0392b" strokeDasharray={`${font / 4} ${font / 4}`} strokeWidth={font / 12} points={svgPoints(preview)} />}
       {stubs.map(s => <polygon key={s.id} className="wall" fill={focus === s.id ? HIGHLIGHT : WALL_COLOUR} points={svgPoints(s.band)} {...pick(s.id)} />)}
       {show.startCorner && <circle cx={0} cy={0} r={font / 4} />}
       {openings.map(o => {

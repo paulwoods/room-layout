@@ -1,10 +1,11 @@
-import { createContext, useContext, useRef, useState, type FormEvent } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent } from 'react'
 import { planLabels, type Shown } from './core/labels'
 import type { Opening, Room, StubWall } from './core/house'
 import type { PlanOpening, RoomOpening } from './core/openings'
 import { parseAngle, parseDistance, parseMeasurement } from './core/measurement'
-import { CLOSURE_GAP_LIMIT, closings, outline, type Closure, type Wall } from './core/room'
+import { CLOSURE_GAP_LIMIT, closings, outline, type Closure, type Point, type Wall } from './core/room'
 import { stubWallBands, type PlanWall, type StubBand } from './core/walls'
+import { cutAcross } from './core/split'
 import { OutlineDrawing } from './OutlineDrawing'
 import { ShowLabels } from './ShowLabels'
 
@@ -21,6 +22,9 @@ interface Props {
   room: Room
   onRoomChange: (changes: Partial<Pick<Room, 'ceilingHeight'>>, editing?: string) => void
   onClosure: (closure: Closure) => void
+  onLock: (locked: boolean) => void
+  /** Split the Room; returns why it can't, or null once it is split. */
+  onSplit: (wall: number, offset: number, name: string) => string | null
   /** Replace Wall `i` in place; its Wall index, and every later Wall's, cannot move. */
   onSetWall: (i: number, wall: Wall, editing?: string) => void
   onInsertWall: (at: number, wall: Wall) => void
@@ -38,7 +42,7 @@ interface Props {
   onBack: () => void
 }
 
-export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWall, onDeleteWall, openings, bands, onStubWall, onDeleteStubWall, onOpening, onDeleteOpening, show, onShow, back, onBack }: Props) {
+export function RoomView({ room, onRoomChange, onClosure, onLock, onSplit, onSetWall, onInsertWall, onDeleteWall, openings, bands, onStubWall, onDeleteStubWall, onOpening, onDeleteOpening, show, onShow, back, onBack }: Props) {
   const [next, setNext] = useState('')
   const [insertAfter, setInsertAfter] = useState<number | null>(null)
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
@@ -46,12 +50,15 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
   const nextInput = useRef<HTMLInputElement>(null)
   // The row the cursor is in: `wall <i>`, or an Opening's or Stub Wall's id; its object is highlighted in the drawing.
   const [focus, setFocus] = useState<string | null>(null)
+  // The new wall a Split being entered would add, drawn in the drawing.
+  const [preview, setPreview] = useState<Point[] | null>(null)
   const row = (key: string) => ({ 'data-row': key, onFocus: () => setFocus(key), onBlur: () => setFocus(null) })
   // Clicking an object in the drawing puts the caret in the first control of its row.
-  const forms = useRef<HTMLFieldSetElement>(null)
+  const forms = useRef<HTMLDivElement>(null)
   const pick = (key: string) => forms.current?.querySelector<HTMLElement>(`[data-row="${key}"] :is(input, select, button)`)?.focus()
   const rewinds = useContext(Rewinds)
   const { walls, closure } = room
+  const locked = !!room.placement.locked
   const stubs = stubWallBands(room)
   const shape = outline(walls, closure)
   const nextLength = parseMeasurement(next)
@@ -87,128 +94,138 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
       </div>
       <div className="drawing">
         <ShowLabels show={show} onChange={onShow} walls={shape.closed} />
-        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} bands={bands} stubs={stubs} show={show} focus={focus} onPick={pick} />
+        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} bands={bands} stubs={stubs} show={show} focus={focus} onPick={pick} preview={preview} />
       </div>
-      <fieldset ref={forms} className="forms" disabled={room.placement.locked}>
-        {room.placement.locked && <p>🔒 Locked: unlock it on the Floor Plan to change it.</p>}
-        <label className="ceiling">
-          Ceiling height
-          <input
-            key={rewinds}
-            inputMode="decimal"
-            placeholder="inches"
-            aria-label="Ceiling height in inches"
-            defaultValue={room.ceilingHeight ?? ''}
-            {...oneUndoStep}
-            onChange={e => {
-              const text = e.target.value.trim()
-              const ceilingHeight = text === '' ? undefined : parseMeasurement(text)
-              e.target.setAttribute('aria-invalid', String(ceilingHeight === null))
-              if (ceilingHeight !== null) onRoomChange({ ceilingHeight }, editing('ceiling'))
-            }}
-          />
-        </label>
-        <p className="hint">
-          Walk the Room with the wall on your right. At each Corner, tap the arrow if it bends the other way, and type its angle if it isn't 90°.
-        </p>
-        <ol className="walls">
-          {walls.map((wall, i) => (
-            <li key={`${rowsKey}-${rewinds}-${i}`} {...row(`wall ${i}`)}>
-              <span className="n">{i + 1}</span>
-              <input
-                className="length"
-                inputMode="decimal"
-                aria-label={`Wall ${i + 1} length in inches`}
-                defaultValue={wall.length}
-                {...oneUndoStep}
-                onChange={e => {
-                  const length = parseMeasurement(e.target.value)
-                  e.target.setAttribute('aria-invalid', String(length === null))
-                  if (length !== null) replace(i, { ...wall, length }, `length ${i}`)
-                }}
-              />
-              {showsCorner(i) ? (
-                <>
-                  <input
-                    className="angle"
-                    inputMode="decimal"
-                    placeholder="90°"
-                    aria-label={`Corner after Wall ${i + 1}: angle in degrees`}
-                    defaultValue={wall.angle ?? ''}
-                    {...oneUndoStep}
-                    onChange={e => {
-                      const text = e.target.value.trim()
-                      const angle = text === '' ? undefined : parseAngle(text)
-                      e.target.setAttribute('aria-invalid', String(angle === null))
-                      if (angle !== null) replace(i, { ...wall, angle }, `angle ${i}`)
-                    }}
-                  />
-                  <button
-                    className="turn"
-                    aria-label={`Corner after Wall ${i + 1}: turns ${wall.turn}`}
-                    onClick={() => replace(i, { ...wall, turn: wall.turn === 'left' ? 'right' : 'left' })}
-                  >
-                    {wall.turn === 'left' ? '↰' : '↱'}
-                  </button>
-                </>
-              ) : (
-                <span className="corner-spacer" />
-              )}
-              <button aria-label={`Insert a Wall after Wall ${i + 1}`} onClick={() => { setInsertAfter(i); nextInput.current?.focus() }}>＋</button>
-              <button aria-label={`Delete Wall ${i + 1}`} onClick={() => remove(i)}>✕</button>
-            </li>
-          ))}
-          {closure === 'calculated' && (
-            <li>
-              <span className="n">{walls.length + 1}</span>
-              <span className="calculated">{shape.walls[walls.length].length.toFixed(1)}″ calculated</span>
-            </li>
-          )}
-        </ol>
-
-        {closure === 'measured' && (
-          <p className={shape.closureGap! > CLOSURE_GAP_LIMIT ? 'gap too-big' : 'gap'}>
-            Closure Gap {shape.closureGap!.toFixed(1)}″
-            {shape.closureGap! > CLOSURE_GAP_LIMIT && ` — over ${CLOSURE_GAP_LIMIT}″, worth re-measuring`}
-          </p>
-        )}
-
-        {(closure === 'open' || insertAfter !== null) && (
-          <form onSubmit={addWall}>
+      <div ref={forms} className="forms">
+        {locked && <p>Locked: tap 🔒 to unlock it and make changes.</p>}
+        <div className="ceiling">
+          <button aria-label={`${locked ? 'Unlock' : 'Lock'} ${room.name}`} onClick={() => onLock(!locked)}>{locked ? '🔒' : '🔓'}</button>
+          <label className="ceiling">
+            Ceiling height
             <input
-              ref={nextInput}
+              key={rewinds}
+              disabled={locked}
               inputMode="decimal"
-              enterKeyHint="next"
-              value={next}
-              onChange={e => setNext(e.target.value)}
-              placeholder={insertAfter === null ? `Wall ${walls.length + 1} (inches)` : `New Wall after Wall ${insertAfter + 1}`}
-              aria-label={insertAfter === null ? `Wall ${walls.length + 1} length in inches` : `New Wall after Wall ${insertAfter + 1}, in inches`}
-              aria-invalid={next !== '' && nextLength === null}
+              placeholder="inches"
+              aria-label="Ceiling height in inches"
+              defaultValue={room.ceilingHeight ?? ''}
+              {...oneUndoStep}
+              onChange={e => {
+                const text = e.target.value.trim()
+                const ceilingHeight = text === '' ? undefined : parseMeasurement(text)
+                e.target.setAttribute('aria-invalid', String(ceilingHeight === null))
+                if (ceilingHeight !== null) onRoomChange({ ceilingHeight }, editing('ceiling'))
+              }}
             />
-            <button disabled={nextLength === null}>{insertAfter === null ? 'Add Wall' : 'Insert'}</button>
-            {insertAfter !== null && <button type="button" onClick={() => { setInsertAfter(null); setNext('') }}>Cancel</button>}
-          </form>
-        )}
-
-        {closure === 'open' ? (
-          <div className="close">
-            {closable.includes('calculated') && (
-              <button onClick={() => onClosure('calculated')}>Close Room: calculate last Wall</button>
+          </label>
+        </div>
+        <fieldset disabled={locked}>
+          <p className="hint">
+            Walk the Room with the wall on your right. At each Corner, tap the arrow if it bends the other way, and type its angle if it isn't 90°.
+          </p>
+          <ol className="walls">
+            {walls.map((wall, i) => (
+              <li key={`${rowsKey}-${rewinds}-${i}`} {...row(`wall ${i}`)}>
+                <span className="n">{i + 1}</span>
+                <input
+                  className="length"
+                  inputMode="decimal"
+                  aria-label={`Wall ${i + 1} length in inches`}
+                  defaultValue={wall.length}
+                  {...oneUndoStep}
+                  onChange={e => {
+                    const length = parseMeasurement(e.target.value)
+                    e.target.setAttribute('aria-invalid', String(length === null))
+                    if (length !== null) replace(i, { ...wall, length }, `length ${i}`)
+                  }}
+                />
+                {showsCorner(i) ? (
+                  <>
+                    <input
+                      className="angle"
+                      inputMode="decimal"
+                      placeholder="90°"
+                      aria-label={`Corner after Wall ${i + 1}: angle in degrees`}
+                      defaultValue={wall.angle ?? ''}
+                      {...oneUndoStep}
+                      onChange={e => {
+                        const text = e.target.value.trim()
+                        const angle = text === '' ? undefined : parseAngle(text)
+                        e.target.setAttribute('aria-invalid', String(angle === null))
+                        if (angle !== null) replace(i, { ...wall, angle }, `angle ${i}`)
+                      }}
+                    />
+                    <button
+                      className="turn"
+                      aria-label={`Corner after Wall ${i + 1}: turns ${wall.turn}`}
+                      onClick={() => replace(i, { ...wall, turn: wall.turn === 'left' ? 'right' : 'left' })}
+                    >
+                      {wall.turn === 'left' ? '↰' : '↱'}
+                    </button>
+                  </>
+                ) : (
+                  <span className="corner-spacer" />
+                )}
+                <button aria-label={`Insert a Wall after Wall ${i + 1}`} onClick={() => { setInsertAfter(i); nextInput.current?.focus() }}>＋</button>
+                <button aria-label={`Delete Wall ${i + 1}`} onClick={() => remove(i)}>✕</button>
+              </li>
+            ))}
+            {closure === 'calculated' && (
+              <li>
+                <span className="n">{walls.length + 1}</span>
+                <span className="calculated">{shape.walls[walls.length].length.toFixed(1)}″ calculated</span>
+              </li>
             )}
-            {closable.includes('measured') && <button onClick={() => onClosure('measured')}>Close Room: every Wall measured</button>}
-          </div>
-        ) : (
-          <button className="close" onClick={() => onClosure('open')}>Reopen Room</button>
-        )}
+          </ol>
+  
+          {closure === 'measured' && (
+            <p className={shape.closureGap! > CLOSURE_GAP_LIMIT ? 'gap too-big' : 'gap'}>
+              Closure Gap {shape.closureGap!.toFixed(1)}″
+              {shape.closureGap! > CLOSURE_GAP_LIMIT && ` — over ${CLOSURE_GAP_LIMIT}″, worth re-measuring`}
+            </p>
+          )}
+  
+          {(closure === 'open' || insertAfter !== null) && (
+            <form onSubmit={addWall}>
+              <input
+                ref={nextInput}
+                inputMode="decimal"
+                enterKeyHint="next"
+                value={next}
+                onChange={e => setNext(e.target.value)}
+                placeholder={insertAfter === null ? `Wall ${walls.length + 1} (inches)` : `New Wall after Wall ${insertAfter + 1}`}
+                aria-label={insertAfter === null ? `Wall ${walls.length + 1} length in inches` : `New Wall after Wall ${insertAfter + 1}, in inches`}
+                aria-invalid={next !== '' && nextLength === null}
+              />
+              <button disabled={nextLength === null}>{insertAfter === null ? 'Add Wall' : 'Insert'}</button>
+              {insertAfter !== null && <button type="button" onClick={() => { setInsertAfter(null); setNext('') }}>Cancel</button>}
+            </form>
+          )}
+  
+          {closure === 'open' ? (
+            <div className="close">
+              {closable.includes('calculated') && (
+                <button onClick={() => onClosure('calculated')}>Close Room: calculate last Wall</button>
+              )}
+              {closable.includes('measured') && <button onClick={() => onClosure('measured')}>Close Room: every Wall measured</button>}
+            </div>
+          ) : (
+            <button className="close" onClick={() => onClosure('open')}>Reopen Room</button>
+          )}
+  
+          {shape.walls.length > 0 && (
+            <Openings roomId={room.id} wallCount={shape.walls.length} openings={openings} onOpening={onOpening} onDelete={onDeleteOpening} row={row} />
+          )}
+  
+          {shape.walls.length > 0 && (
+            <StubWalls wallCount={shape.walls.length} stubWalls={room.stubWalls ?? []} bands={stubs} onStubWall={onStubWall} onDelete={onDeleteStubWall} row={row} />
+          )}
 
-        {shape.walls.length > 0 && (
-          <Openings roomId={room.id} wallCount={shape.walls.length} openings={openings} onOpening={onOpening} onDelete={onDeleteOpening} row={row} />
-        )}
-
-        {shape.walls.length > 0 && (
-          <StubWalls wallCount={shape.walls.length} stubWalls={room.stubWalls ?? []} bands={stubs} onStubWall={onStubWall} onDelete={onDeleteStubWall} row={row} />
-        )}
-      </fieldset>
+          {shape.closed && (
+            <SplitRoom room={room} onSplit={onSplit} onPreview={setPreview} />
+          )}
+        </fieldset>
+      </div>
     </main>
   )
 }
@@ -357,6 +374,52 @@ function StubWalls({ wallCount, stubWalls, bands, onStubWall, onDelete, row }: {
         <input inputMode="decimal" placeholder="length" aria-label="New Stub Wall: length in inches" value={length} onChange={e => setLength(e.target.value)} aria-invalid={length !== '' && newLength === null} />
         <button aria-label="Add Stub Wall" disabled={newOffset === null || newLength === null}>＋</button>
       </form>
+    </section>
+  )
+}
+
+/** Split the Room in two along a new wall standing square off one of its Walls, previewed in the drawing as it is entered. */
+function SplitRoom({ room, onSplit, onPreview }: {
+  room: Room
+  onSplit: (wall: number, offset: number, name: string) => string | null
+  onPreview: (band: Point[] | null) => void
+}) {
+  const [wall, setWall] = useState(0)
+  const [offset, setOffset] = useState('')
+  const [name, setName] = useState('')
+  const [refused, setRefused] = useState<string | null>(null)
+  const shape = outline(room.walls, room.closure)
+  const at = parseDistance(offset)
+  const cut = at === null ? null : cutAcross(room, wall, at)
+  const band = cut && !('error' in cut) ? [cut.p0, cut.q0, cut.q1, cut.p1] : null
+  // Keyed on the band's points, so the preview follows the form without a render loop.
+  const key = JSON.stringify(band)
+  useEffect(() => { onPreview(band) }, [key])
+  useEffect(() => () => onPreview(null), [])
+
+  function split(event: FormEvent) {
+    event.preventDefault()
+    if (!band || at === null || !name.trim()) return
+    const error = onSplit(wall, at, name.trim())
+    setRefused(error)
+    if (!error) { setOffset(''); setName('') }
+  }
+
+  const error = refused ?? (cut && 'error' in cut ? cut.error : null)
+  return (
+    <section className="openings split-room">
+      <h2>Split Room</h2>
+      <p className="hint">A wall across the Room: square off a Wall, placed by its near face's distance from the Wall's starting Corner. The far side becomes a new Room.</p>
+      <div className="head" aria-hidden="true"><span>Wall</span><span>from Corner</span><span>new Room</span></div>
+      <form onSubmit={split} className="add-opening">
+        <select aria-label="Split: Wall the new wall stands off" value={wall} onChange={e => { setWall(Number(e.target.value)); setRefused(null) }}>
+          {shape.walls.map((_, i) => <option key={i} value={i}>{i + 1}</option>)}
+        </select>
+        <input inputMode="decimal" placeholder="from Corner" aria-label="Split: distance from the Wall's starting Corner to the new wall in inches" value={offset} onChange={e => { setOffset(e.target.value); setRefused(null) }} aria-invalid={offset !== '' && at === null} />
+        <input placeholder="name" aria-label="Split: the new Room's name" value={name} onChange={e => { setName(e.target.value); setRefused(null) }} />
+        <button aria-label="Split Room" disabled={!band || !name.trim()}>Split</button>
+      </form>
+      {error && <p className="gap too-big">{error}</p>}
     </section>
   )
 }
