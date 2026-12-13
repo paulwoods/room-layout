@@ -1,0 +1,78 @@
+# A push to develop whose package.json version is not yet on Docker Hub releases it: tests, then
+# paulwoods/room-layout:<version> built and pushed, then deployed to the droplet. Any other push does nothing.
+#
+# Repo secrets:
+#   DOCKERHUB_USERNAME, DOCKERHUB_TOKEN  Docker Hub login (access token, read/write)
+#   DEPLOY_SSH_KEY     private key whose authorized_keys entry on the droplet may only run
+#                      ~/caddy/deploy-room-layout.sh, which takes the version and nothing else
+#   DEPLOY_TARGET      user@host of the droplet
+#   DEPLOY_KNOWN_HOSTS the droplet's host key line, so the deploy can't be sent elsewhere
+name: Release
+
+on:
+  push:
+    branches: [develop]
+
+# Releases run one at a time; a queued run waits rather than being cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Is this version new?
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if docker manifest inspect "paulwoods/room-layout:$version" > /dev/null 2>&1; then
+            echo "paulwoods/room-layout:$version is already on Docker Hub: nothing to release." >> "$GITHUB_STEP_SUMMARY"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.version.outputs.new == 'true'
+        with:
+          node-version: '26'
+          cache: npm
+
+      - name: Test
+        if: steps.version.outputs.new == 'true'
+        run: |
+          npm ci
+          npm test
+
+      - uses: docker/build-push-action@v7
+        if: steps.version.outputs.new == 'true'
+        with:
+          context: .
+          push: true
+          tags: paulwoods/room-layout:${{ steps.version.outputs.version }}
+
+      - name: Deploy
+        if: steps.version.outputs.new == 'true'
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.DEPLOY_TARGET }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          install -m 600 /dev/null ~/.ssh/deploy_key
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          # The key's forced command reads the version from the command line and ignores everything else.
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$TARGET" "${{ steps.version.outputs.version }}"
