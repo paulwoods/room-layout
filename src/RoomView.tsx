@@ -44,6 +44,12 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
   // Bumped on every insert or delete, so the uncontrolled inputs remount and each shows its own Wall.
   const [rowsKey, setRowsKey] = useState(0)
   const nextInput = useRef<HTMLInputElement>(null)
+  // The row the cursor is in: `wall <i>`, or an Opening's or Stub Wall's id; its object is highlighted in the drawing.
+  const [focus, setFocus] = useState<string | null>(null)
+  const row = (key: string) => ({ 'data-row': key, onFocus: () => setFocus(key), onBlur: () => setFocus(null) })
+  // Clicking an object in the drawing puts the caret in the first control of its row.
+  const forms = useRef<HTMLFieldSetElement>(null)
+  const pick = (key: string) => forms.current?.querySelector<HTMLElement>(`[data-row="${key}"] :is(input, select, button)`)?.focus()
   const rewinds = useContext(Rewinds)
   const { walls, closure } = room
   const stubs = stubWallBands(room)
@@ -81,9 +87,9 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
       </div>
       <div className="drawing">
         <ShowLabels show={show} onChange={onShow} walls={shape.closed} />
-        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} bands={bands} stubs={stubs} show={show} />
+        <OutlineDrawing outline={shape} labels={planLabels(room)} openings={openings} bands={bands} stubs={stubs} show={show} focus={focus} onPick={pick} />
       </div>
-      <fieldset className="forms" disabled={room.placement.locked}>
+      <fieldset ref={forms} className="forms" disabled={room.placement.locked}>
         {room.placement.locked && <p>🔒 Locked: unlock it on the Floor Plan to change it.</p>}
         <label className="ceiling">
           Ceiling height
@@ -107,7 +113,7 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
         </p>
         <ol className="walls">
           {walls.map((wall, i) => (
-            <li key={`${rowsKey}-${rewinds}-${i}`}>
+            <li key={`${rowsKey}-${rewinds}-${i}`} {...row(`wall ${i}`)}>
               <span className="n">{i + 1}</span>
               <input
                 className="length"
@@ -196,11 +202,11 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
         )}
 
         {shape.walls.length > 0 && (
-          <Openings roomId={room.id} wallCount={shape.walls.length} openings={openings} onOpening={onOpening} onDelete={onDeleteOpening} />
+          <Openings roomId={room.id} wallCount={shape.walls.length} openings={openings} onOpening={onOpening} onDelete={onDeleteOpening} row={row} />
         )}
 
         {shape.walls.length > 0 && (
-          <StubWalls wallCount={shape.walls.length} stubWalls={room.stubWalls ?? []} bands={stubs} onStubWall={onStubWall} onDelete={onDeleteStubWall} />
+          <StubWalls wallCount={shape.walls.length} stubWalls={room.stubWalls ?? []} bands={stubs} onStubWall={onStubWall} onDelete={onDeleteStubWall} row={row} />
         )}
       </fieldset>
     </main>
@@ -210,12 +216,15 @@ export function RoomView({ room, onRoomChange, onClosure, onSetWall, onInsertWal
 const KINDS = { door: 'Door', window: 'Window', archway: 'Archway', fireplace: 'Fireplace' }
 
 /** Doors, Windows, Archways and Fireplaces: each placed on a Wall by its distance from the Wall's starting Corner, and its width. */
-function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
+type Row = (key: string) => { 'data-row': string; onFocus: () => void; onBlur: () => void }
+
+function Openings({ roomId, wallCount, openings, onOpening, onDelete, row }: {
   roomId: string
   wallCount: number
   openings: RoomOpening[]
   onOpening: (opening: Opening, editing?: string) => void
   onDelete: (id: string) => void
+  row: Row
 }) {
   const rewinds = useContext(Rewinds)
   const [kind, setKind] = useState<Opening['kind']>('door')
@@ -257,7 +266,7 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
       <div className="head" aria-hidden="true"><span /><span>Wall</span><span>from Corner</span><span>width</span></div>
       <ol className="walls">
         {openings.map(o => (
-          <li key={`${o.id}-${rewinds}`}>
+          <li key={`${o.id}-${rewinds}`} {...row(o.id)}>
             <select aria-label="Door, Window, Archway or Fireplace" value={o.kind} onChange={e => edit(o, { kind: e.target.value as Opening['kind'] })}>
               <option value="door">Door</option>
               <option value="window">Window</option>
@@ -289,12 +298,13 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
 }
 
 /** Stub Walls: each standing square off a Wall, placed by its near face's distance from the Wall's starting Corner, and its length. */
-function StubWalls({ wallCount, stubWalls, bands, onStubWall, onDelete }: {
+function StubWalls({ wallCount, stubWalls, bands, onStubWall, onDelete, row }: {
   wallCount: number
   stubWalls: StubWall[]
   bands: StubBand[]
   onStubWall: (stub: StubWall, editing?: string) => void
   onDelete: (id: string) => void
+  row: Row
 }) {
   const rewinds = useContext(Rewinds)
   const [wall, setWall] = useState(0)
@@ -332,7 +342,7 @@ function StubWalls({ wallCount, stubWalls, bands, onStubWall, onDelete }: {
       <div className="head" aria-hidden="true"><span>Wall</span><span>from Corner</span><span>length</span></div>
       <ol className="walls">
         {stubWalls.map(s => (
-          <li key={`${s.id}-${rewinds}`}>
+          <li key={`${s.id}-${rewinds}`} {...row(s.id)}>
             <select aria-label="Stub Wall's Wall" value={s.wall} onChange={e => onStubWall({ ...s, wall: Number(e.target.value) })}>{wallOptions}</select>
             {field(s, 'offset', 'distance from the starting Corner')}
             {field(s, 'length', 'length')}
