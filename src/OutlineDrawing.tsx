@@ -59,9 +59,16 @@ export function OutlineDrawing({ outline, labels, openings, bands, stubs, show }
       })}
       <g fontSize={text} strokeWidth={text / 4}>
         {labels.walls.map((w, i) => {
-          // With wall bands, step the label just inside the Room, off the band, as the Floor Plan does.
-          const rad = (-w.angle * Math.PI) / 180, n = { x: -Math.sin(rad), y: Math.cos(rad) }, at = { x: w.at.x, y: -w.at.y }
-          const step = bands.walls.length ? (Math.sign(n.x * (middle.x - at.x) + n.y * (middle.y - at.y)) || 1) * text * 0.6 : 0
+          // Step the label inside the Room, clear of any wall or Opening band (or Opening stroke) reaching in from this Wall.
+          const rad = (-w.angle * Math.PI) / 180, at = { x: w.at.x, y: -w.at.y }
+          const toward = { x: -Math.sin(rad), y: Math.cos(rad) }
+          const n = Math.sign(toward.x * (middle.x - at.x) + toward.y * (middle.y - at.y)) < 0 ? { x: -toward.x, y: -toward.y } : toward
+          const inward = (p: { x: number; y: number }) => n.x * (p.x - at.x) + n.y * (-p.y - at.y)
+          const reach = Math.max(0, ...openings.filter(o => o.wall === i).map(o => {
+            const band = bands.openings.find(b => b.id === o.id)?.band
+            return band ? Math.max(...band.map(inward)) : font / 4
+          }))
+          const step = reach + text * 0.7
           return <text key={i} transform={`translate(${at.x + n.x * step} ${at.y + n.y * step}) rotate(${-w.angle})`}>{wallText(i, w.length, show)}</text>
         })}
         {show.wallLength && stubs.map(s => (
