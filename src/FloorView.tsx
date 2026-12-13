@@ -88,7 +88,7 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
               ) : (
                 <>
                   <button className="row" onClick={() => onOpenRoom(r.id)}>
-                    {r.name} <small>({count(r.walls.length, 'Wall')})</small>
+                    {r.placement.locked && '🔒 '}{r.name} <small>({count(r.walls.length, 'Wall')})</small>
                   </button>
                   <button aria-label={`Rename ${r.name}`} disabled={r.placement.locked} onClick={() => setRenaming(r.id)}>✎</button>
                   <button aria-label={`Delete ${r.name}`} disabled={r.placement.locked} onClick={() => onChange(deleteRoom(house, r.id))}>✕</button>
