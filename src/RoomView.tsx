@@ -223,7 +223,7 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
   const [offset, setOffset] = useState('')
   const [width, setWidth] = useState('')
   const newOffset = parseDistance(offset), newWidth = parseMeasurement(width)
-  const wallOptions = Array.from({ length: wallCount }, (_, i) => <option key={i} value={i}>Wall {i + 1}</option>)
+  const wallOptions = Array.from({ length: wallCount }, (_, i) => <option key={i} value={i}>{i + 1}</option>)
 
   function add(event: FormEvent) {
     event.preventDefault()
@@ -240,6 +240,7 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
     <input
       inputMode="decimal"
       aria-label={`${KINDS[o.kind]} on Wall ${o.wall + 1}: ${label} in inches`}
+      placeholder={field === 'offset' ? 'from Corner' : 'width'}
       defaultValue={o[field]}
       {...oneUndoStep}
       onChange={e => {
@@ -253,6 +254,7 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
   return (
     <section className="openings">
       <h2>Doors, Windows, Archways and Fireplaces</h2>
+      <div className="head" aria-hidden="true"><span /><span>Wall</span><span>from Corner</span><span>width</span></div>
       <ol className="walls">
         {openings.map(o => (
           <li key={`${o.id}-${rewinds}`}>
@@ -263,9 +265,9 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
               <option value="fireplace">Fireplace</option>
             </select>
             <select aria-label={`${KINDS[o.kind]}'s Wall`} value={o.wall} onChange={e => edit(o, { wall: Number(e.target.value) })}>{wallOptions}</select>
+            {length(o, 'offset', 'distance from the starting Corner')}
+            {length(o, 'width', 'width')}
             <button aria-label={`Delete ${KINDS[o.kind]} on Wall ${o.wall + 1}`} onClick={() => onDelete(o.id)}>✕</button>
-            <label>from Corner {length(o, 'offset', 'distance from the starting Corner')}</label>
-            <label>width {length(o, 'width', 'width')}</label>
             {o.overflows && <p className="gap too-big">Runs past the end of its Wall — worth re-measuring</p>}
           </li>
         ))}
@@ -280,7 +282,7 @@ function Openings({ roomId, wallCount, openings, onOpening, onDelete }: {
         <select aria-label="New Opening's Wall" value={wall} onChange={e => setWall(Number(e.target.value))}>{wallOptions}</select>
         <input inputMode="decimal" placeholder="from Corner" aria-label="New Opening: distance from the Wall's starting Corner in inches" value={offset} onChange={e => setOffset(e.target.value)} aria-invalid={offset !== '' && newOffset === null} />
         <input inputMode="decimal" placeholder="width" aria-label="New Opening: width in inches" value={width} onChange={e => setWidth(e.target.value)} aria-invalid={width !== '' && newWidth === null} />
-        <button disabled={newOffset === null || newWidth === null}>Add {KINDS[kind]}</button>
+        <button aria-label={`Add ${KINDS[kind]}`} disabled={newOffset === null || newWidth === null}>＋</button>
       </form>
     </section>
   )
@@ -299,7 +301,7 @@ function StubWalls({ wallCount, stubWalls, bands, onStubWall, onDelete }: {
   const [offset, setOffset] = useState('')
   const [length, setLength] = useState('')
   const newOffset = parseDistance(offset), newLength = parseMeasurement(length)
-  const wallOptions = Array.from({ length: wallCount }, (_, i) => <option key={i} value={i}>Wall {i + 1}</option>)
+  const wallOptions = Array.from({ length: wallCount }, (_, i) => <option key={i} value={i}>{i + 1}</option>)
 
   function add(event: FormEvent) {
     event.preventDefault()
@@ -313,6 +315,7 @@ function StubWalls({ wallCount, stubWalls, bands, onStubWall, onDelete }: {
     <input
       inputMode="decimal"
       aria-label={`Stub Wall on Wall ${s.wall + 1}: ${label} in inches`}
+      placeholder={key === 'offset' ? 'from Corner' : 'length'}
       defaultValue={s[key]}
       {...oneUndoStep}
       onChange={e => {
@@ -324,15 +327,16 @@ function StubWalls({ wallCount, stubWalls, bands, onStubWall, onDelete }: {
   )
 
   return (
-    <section className="openings">
+    <section className="openings stub-walls">
       <h2>Stub Walls</h2>
+      <div className="head" aria-hidden="true"><span>Wall</span><span>from Corner</span><span>length</span></div>
       <ol className="walls">
         {stubWalls.map(s => (
           <li key={`${s.id}-${rewinds}`}>
             <select aria-label="Stub Wall's Wall" value={s.wall} onChange={e => onStubWall({ ...s, wall: Number(e.target.value) })}>{wallOptions}</select>
+            {field(s, 'offset', 'distance from the starting Corner')}
+            {field(s, 'length', 'length')}
             <button aria-label={`Delete Stub Wall on Wall ${s.wall + 1}`} onClick={() => onDelete(s.id)}>✕</button>
-            <label>from Corner {field(s, 'offset', 'distance from the starting Corner')}</label>
-            <label>length {field(s, 'length', 'length')}</label>
             {bands.find(b => b.id === s.id)?.overflows && <p className="gap too-big">Runs past the end of its Wall — worth re-measuring</p>}
           </li>
         ))}
@@ -341,7 +345,7 @@ function StubWalls({ wallCount, stubWalls, bands, onStubWall, onDelete }: {
         <select aria-label="New Stub Wall's Wall" value={wall} onChange={e => setWall(Number(e.target.value))}>{wallOptions}</select>
         <input inputMode="decimal" placeholder="from Corner" aria-label="New Stub Wall: distance from the Wall's starting Corner in inches" value={offset} onChange={e => setOffset(e.target.value)} aria-invalid={offset !== '' && newOffset === null} />
         <input inputMode="decimal" placeholder="length" aria-label="New Stub Wall: length in inches" value={length} onChange={e => setLength(e.target.value)} aria-invalid={length !== '' && newLength === null} />
-        <button disabled={newOffset === null || newLength === null}>Add Stub Wall</button>
+        <button aria-label="Add Stub Wall" disabled={newOffset === null || newLength === null}>＋</button>
       </form>
     </section>
   )

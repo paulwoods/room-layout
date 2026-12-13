@@ -55,12 +55,14 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .undo button { min-width: 48px; font-size: 1.2rem; box-shadow: 0 1px 4px #0004; }
 .undo ~ main { padding-bottom: 5rem; }
 .save-trouble { position: sticky; top: 0; z-index: 2; margin: 0; padding: .5rem 1rem; background: #fde8c8; border-bottom: 1px solid #c98a2b; }
-.openings li { flex-wrap: wrap; border-bottom: 1px solid #dde; padding-bottom: .5rem; }
-.openings label { display: flex; align-items: center; gap: .5rem; flex: 1 1 10rem; }
-.openings li .gap { flex-basis: 100%; margin: 0; }
-.add-opening { flex-wrap: wrap; }
-.add-opening input { flex: 1 1 8rem; }
-.add-opening button { flex-basis: 100%; }
+/* One line per Opening or Stub Wall: header, listed rows and the add-form share the same columns. */
+.openings { --cols: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 44px; }
+.openings.stub-walls { --cols: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 44px; }
+.openings li, .add-opening, .openings .head { display: grid; grid-template-columns: var(--cols); gap: .25rem; align-items: center; }
+.openings li { border-bottom: 1px solid #dde; padding-bottom: .5rem; }
+.openings li > *, .add-opening > * { min-width: 0; width: 100%; padding: .5rem .3rem; }
+.openings .head { font-size: .8rem; color: #555; }
+.openings li .gap { grid-column: 1 / -1; margin: 0; padding: 0; }
 .outline .opening { stroke-linecap: butt; }
 .outline .wall { stroke: none; }
 .outline polygon.opening { stroke-width: 1; vector-effect: non-scaling-stroke; }
