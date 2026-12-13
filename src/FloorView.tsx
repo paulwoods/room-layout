@@ -4,7 +4,7 @@ import { deleteStubWall, deleteWall, insertWall, moveRoom, putStubWall, setClosu
 import { deleteOpening, putOpening, roomBands, roomOpenings } from './core/openings'
 import { floorDxf } from './core/dxf'
 import { floorPlanSvg } from './core/planSvg'
-import { download } from './download'
+import { download, downloadPng } from './download'
 import { count } from './format'
 import { FloorPlan, SelectedRoom } from './FloorPlan'
 import { AddForm, RenameForm } from './NameForms'
@@ -132,6 +132,7 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
           <button onClick={() => download(floorDxf(floor), `${house.name} ${floor.name}.dxf`, 'application/dxf')}>DXF</button>
           <button onClick={() => download(floorPlanSvg(floor, show).svg, `${house.name} ${floor.name}.svg`, 'image/svg+xml')}>SVG</button>
           <button onClick={() => printPdf(`${house.name} ${floor.name}`, floorPlanSvg(floor, show))}>PDF</button>
+          <button onClick={() => downloadPng(floorPlanSvg(floor, show), `${house.name} ${floor.name}.png`)}>PNG</button>
         </div>
       </div>
     </main>

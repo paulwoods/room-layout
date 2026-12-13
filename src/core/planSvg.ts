@@ -82,16 +82,17 @@ const LEGEND: [string, { fill: string; stroke: string }][] = [
   ['Fireplace', OPENING_COLOURS.fireplace], ['Wall', { fill: WALL_COLOUR, stroke: WALL_COLOUR }],
 ]
 
-/** The legend's swatches in a row from (x, y), the row's top-left, each a small band and its name, at the text size. */
+/** The legend's swatches in a row from (x, y), the row's top-left, each a small band and its name, at the text size; and the row's width. */
 function legendRow(x: number, y: number, size: number) {
   let at = x
-  return `<g class="legend" text-anchor="start">` + LEGEND.map(([name, { fill, stroke }]) => {
+  const svg = `<g class="legend" text-anchor="start">` + LEGEND.map(([name, { fill, stroke }]) => {
     const swatch = `<rect x="${r(at)}" y="${r(y)}" width="${r(size * 1.2)}" height="${r(size * 0.8)}" fill="${fill}" stroke="${stroke}" stroke-width="${r(size / 12)}"/>`
     const label = `<text x="${r(at + size * 1.5)}" y="${r(y + size * 0.4)}" font-size="${r(size * 0.8)}" fill="#1a202c">${name}</text>`
     // ponytail: the name's width is guessed from its letters; measure the text if a font runs much wider.
     at += size * (2.5 + name.length * 0.5)
     return swatch + label
   }).join('') + '</g>'
+  return { svg, width: at - x }
 }
 
 /** The Floor Plan as it appears on screen, for FloorPlan.tsx to place with its pan-and-zoom transform. */
@@ -108,14 +109,15 @@ export function floorPlanSvg(floor: Floor, show: Shown): { svg: string; width: n
   const pad = font * 3 * Math.max(1, show.textSize / 100)
   const text = (font * show.textSize) / 100
   // The colour legend, when shown: one row of swatches under the plan, with its own row of page below.
-  const legend = show.legend ? legendRow(box.x, box.y + box.h + pad, text) : ''
-  const x = box.x - pad, y = box.y - pad, w = box.w + pad * 2, h = box.h + pad * 2 + (show.legend ? text * 2 : 0)
+  const legend = show.legend ? legendRow(box.x, box.y + box.h + pad, text) : { svg: '', width: 0 }
+  // The page is wide enough for the legend's row as well as the plan.
+  const x = box.x - pad, y = box.y - pad, w = Math.max(box.w, legend.width) + pad * 2, h = box.h + pad * 2 + (show.legend ? text * 2 : 0)
   const width = Math.round(w / 48 * 100) / 100, height = Math.round(h / 48 * 100) / 100
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${width}in" height="${height}in" viewBox="${x} ${y} ${w} ${h}" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" stroke-width="${font / 8}">
 <title>${escape(floor.name)} Floor Plan</title>
 ${body}
-${legend}
+${legend.svg}
 </svg>
 `
   return { svg, width, height }

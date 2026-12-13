@@ -144,3 +144,10 @@ test('the SVG download has the colour legend under the plan only when the Legend
   expect(legend(false)).toEqual([])
   expect(floorPlanSvg(floor, { ...ALL_SHOWN, legend: true }).height).toBeGreaterThan(floorPlanSvg(floor, { ...ALL_SHOWN, legend: false }).height)
 })
+
+test('at a large text size, the page widens so the whole legend row fits', () => {
+  const viewBox = (textSize: number) => floorPlanSvg(floor, { ...ALL_SHOWN, textSize }).svg.match(/viewBox="([^"]+)"/)![1].split(' ').map(Number)
+  const [x, , w] = viewBox(200)
+  const wall = parse(floorPlanSvg(floor, { ...ALL_SHOWN, textSize: 200 }).svg).find(e => e.text === 'Wall')!
+  expect(Number(wall.attrs.x) + 4 * Number(wall.attrs['font-size'])).toBeLessThan(x + w)
+})
