@@ -15,8 +15,8 @@ export const OPENING_COLOURS: Record<Opening['kind'], { fill: string; stroke: st
   fireplace: { fill: '#fed7d7', stroke: '#c53030' },
 }
 
-/** External and Shared Wall colours on the Floor Plan. */
-export const WALL_COLOURS = { external: '#4a5568', shared: '#a0aec0' }
+/** The colour of every wall on the Floor Plan. */
+export const WALL_COLOUR = '#a0aec0'
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const r = (n: number) => Math.round(n * 10) / 10 || 0
@@ -38,15 +38,15 @@ function draw(floor: Floor, reference: Outline[], show: Shown, selected?: string
   const text = (font * show.textSize) / 100
   const body = [
     reference.length ? `<g class="reference" fill="#888" fill-opacity=".12" stroke="#888" stroke-dasharray="${font / 2} ${font / 4}">${reference.map(o => shape(o, '')).join('')}</g>` : '',
-    ...walls.map(w => `<polygon class="wall ${w.kind}" fill="${WALL_COLOURS[w.kind]}" points="${pts(w.band)}"/>`),
+    ...walls.map(w => `<polygon class="wall" fill="${WALL_COLOUR}" points="${pts(w.band)}"/>`),
     ...floor.rooms.map((room, i) => {
       const o = outlines[i], labels = planLabels(room), at = toPlan(room, labels.at)
       const below = (lines: number) => ({ x: at.x, y: r(at.y - lines * text * 1.1) })
       return [
         `<g data-room="${escape(room.id)}"${room.id === selected ? ' class="selected"' : ''}>`,
         shape(o, `class="room" fill="${o.closed ? '#e8eef6' : 'none'}" fill-opacity=".85" stroke="#1f3a5f"`),
-        // Stub Walls over the Room's fill, in Shared Wall grey, each with its length when Wall lengths show.
-        ...stubWallBands(room).map(s => `<polygon class="wall stub" fill="${WALL_COLOURS.shared}" points="${pts(s.band.map(p => toPlan(room, p)))}"/>`
+        // Stub Walls over the Room's fill, in wall grey, each with its length when Wall lengths show.
+        ...stubWallBands(room).map(s => `<polygon class="wall stub" fill="${WALL_COLOUR}" points="${pts(s.band.map(p => toPlan(room, p)))}"/>`
           + (show.wallLength ? label('length', inches(s.length), toPlan(room, s.at), text * 0.8, upright(s.angle + room.placement.rotation)) : '')),
         show.startCorner && o.corners[0] ? `<circle cx="${o.corners[0].x}" cy="${-o.corners[0].y || 0}" r="${font / 4}" fill="#c0392b"/>` : '',
         // Placed as in the DXF: the first line at the Room's centre, the rest below it; the name, when shown, is the first.

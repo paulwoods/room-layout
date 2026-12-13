@@ -1,7 +1,7 @@
 import type { Opening } from './core/house'
 import { centreLines, upright, wallText, type PlanLabels, type Shown } from './core/labels'
 import { inches } from './core/measurement'
-import { OPENING_COLOURS, WALL_COLOURS } from './core/planSvg'
+import { OPENING_COLOURS, WALL_COLOUR } from './core/planSvg'
 import type { PlanOpening } from './core/openings'
 import type { PlanWall, StubBand } from './core/walls'
 import { bounds, type Outline } from './core/room'
@@ -28,9 +28,9 @@ export function OutlineDrawing({ outline, labels, openings, bands, stubs, show }
   const middle = { x: labels.at.x, y: -labels.at.y }
   return (
     <svg className="outline" viewBox={`${minX} ${minY} ${width} ${height}`} role="img" aria-label="Room outline">
-      {bands.walls.map((w, i) => <polygon key={i} className="wall" fill={WALL_COLOURS[w.kind]} points={svgPoints(w.band)} />)}
+      {bands.walls.map((w, i) => <polygon key={i} className="wall" fill={WALL_COLOUR} points={svgPoints(w.band)} />)}
       {outline.closed ? <polygon className="room" points={d} /> : <polyline points={d} />}
-      {stubs.map(s => <polygon key={s.id} className="wall" fill={WALL_COLOURS.shared} points={svgPoints(s.band)} />)}
+      {stubs.map(s => <polygon key={s.id} className="wall" fill={WALL_COLOUR} points={svgPoints(s.band)} />)}
       {show.startCorner && <circle cx={0} cy={0} r={font / 4} />}
       {openings.map(o => {
         // Each Opening as a thick stroke along its Wall, from its distance to its distance plus width.

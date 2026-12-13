@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ALL_SHOWN, type Shown } from './core/labels'
-import { OPENING_COLOURS, WALL_COLOURS } from './core/planSvg'
+import { OPENING_COLOURS, WALL_COLOUR } from './core/planSvg'
 
 const KEY = 'room-layout:shown-labels'
 const NAMES: Record<Exclude<keyof Shown, 'textSize'>, string> = {
@@ -21,7 +21,7 @@ export function ShowLabels({ show, onChange, walls = false }: { show: Shown; onC
   const swatches = [
     ...(Object.keys(OPENING_NAMES) as (keyof typeof OPENING_NAMES)[]).map(k =>
       [OPENING_NAMES[k], walls ? OPENING_COLOURS[k].fill : OPENING_COLOURS[k].stroke, OPENING_COLOURS[k].stroke] as const),
-    ...(walls ? [['External Wall', WALL_COLOURS.external, WALL_COLOURS.external], ['Shared / Stub Wall', WALL_COLOURS.shared, WALL_COLOURS.shared]] as const : []),
+    ...(walls ? [['Wall', WALL_COLOUR, WALL_COLOUR]] as const : []),
   ]
   return (
     <>

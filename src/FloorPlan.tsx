@@ -3,8 +3,6 @@ import { planOutline, type Floor, type Room } from './core/house'
 import { floorPlanBody } from './core/planSvg'
 import type { Shown } from './core/labels'
 import { bounds, type Outline, type Point } from './core/room'
-import { wallThicknesses } from './core/walls'
-import { WallThicknesses } from './WallThicknesses'
 
 interface Props {
   floor: Floor
@@ -140,14 +138,12 @@ export function FloorPlan({ floor, reference, show, selected, onSelect, onMove, 
   )
 }
 
-/** The Room selected on the Floor Plan: rotate it, and set the thickness of each of its Walls. */
-export function SelectedRoom({ floor, roomId, onRotate, onLock, onWallThickness, onAllExternal }: {
+/** The Room selected on the Floor Plan: rotate or lock it. */
+export function SelectedRoom({ floor, roomId, onRotate, onLock }: {
   floor: Floor
   roomId: string | null
   onRotate: (roomId: string) => void
   onLock: (roomId: string, locked: boolean) => void
-  onWallThickness: (roomId: string, wall: number, thickness: number) => void
-  onAllExternal: (roomId: string, thickness: number) => void
 }) {
   const selectedRoom = floor.rooms.find(r => r.id === roomId)
   if (!selectedRoom) return null
@@ -156,13 +152,6 @@ export function SelectedRoom({ floor, roomId, onRotate, onLock, onWallThickness,
     <>
       <button className="rotate" disabled={locked} onClick={() => onRotate(selectedRoom.id)}>⟲ Rotate {selectedRoom.name} 90°</button>
       <button className="rotate" onClick={() => onLock(selectedRoom.id, !locked)}>{locked ? `🔓 Unlock ${selectedRoom.name}` : `🔒 Lock ${selectedRoom.name}`}</button>
-      <fieldset disabled={locked}>
-        <WallThicknesses
-          rows={wallThicknesses(floor, selectedRoom.id)}
-          onWall={(wall, thickness) => onWallThickness(selectedRoom.id, wall, thickness)}
-          onAllExternal={thickness => onAllExternal(selectedRoom.id, thickness)}
-        />
-      </fieldset>
     </>
   )
 }

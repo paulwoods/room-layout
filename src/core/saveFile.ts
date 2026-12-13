@@ -20,11 +20,11 @@ export function parseSaveFile(text: string): House {
   return checkHouse(file.house, unreadable)
 }
 
-/** The House itself, whole and consistent, or throw. */
+/** The House itself, whole and consistent, or throw. Per-Wall thickness overrides, from before every wall was 4.5″, are dropped. */
 export function checkHouse(house: unknown, fail = (why: string) => new Error(why)): House {
   if (!isHouse(house)) throw fail('its House is incomplete or damaged')
   if (!isIntact(house)) throw fail('an Opening points at a Room or Wall that is not there')
-  return house
+  return { ...house, floors: house.floors.map(f => ({ ...f, rooms: f.rooms.map(({ wallThickness: _, ...r }: Room & { wallThickness?: unknown }) => r) })) }
 }
 
 const unreadable = (why: string) => new Error(`This file is not a readable Room Layout save-file: ${why}.`)
@@ -42,7 +42,6 @@ const isStubWall = (s: any): s is StubWall => isText(s?.id) && Number.isInteger(
 const isRoom = (r: any): r is Room =>
   isNamed(r) && ['open', 'calculated', 'measured'].includes(r.closure) && Array.isArray(r.walls) && r.walls.every(isWall)
   && isPlacement(r.placement) && (r.ceilingHeight === undefined || isLength(r.ceilingHeight))
-  && (r.wallThickness === undefined || (typeof r.wallThickness === 'object' && r.wallThickness !== null && Object.values(r.wallThickness).every(isLength)))
   && (r.stubWalls === undefined || (Array.isArray(r.stubWalls) && r.stubWalls.every(isStubWall)))
 const isOpening = (o: any): o is Opening =>
   isText(o?.id) && ['door', 'window', 'archway', 'fireplace'].includes(o.kind) && isText(o.room) && Number.isInteger(o.wall) && o.wall >= 0

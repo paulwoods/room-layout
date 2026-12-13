@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { addFloor, addRoom, createHouse, deleteFloor, deleteRoom, lockRoom, updateRoom, type House, moveFloor, planOutline, referenceOutlines, renameFloor, rotateRoom } from './house'
-import { deleteWall, insertWall, moveRoom, putStubWall, setClosure, setExternalThickness, setWall, setWallThickness } from './walls'
+import { deleteWall, insertWall, moveRoom, putStubWall, setClosure, setWall } from './walls'
 import { deleteOpening, putOpening } from './openings'
 import { setRoom } from './testing'
 
@@ -111,8 +111,6 @@ test('a locked Room cannot be changed or deleted until unlocked', () => {
     (h: House) => insertWall(h, id, 0, { length: 1, turn: 'left' }),
     (h: House) => deleteWall(h, id, 0),
     (h: House) => setClosure(h, id, 'open'),
-    (h: House) => setWallThickness(h, id, 0, 8),
-    (h: House) => setExternalThickness(h, id, 8),
     (h: House) => putOpening(h, { id: 'o', kind: 'door', room: id, wall: 0, offset: 20, width: 30 }),
     (h: House) => deleteOpening(h, 'o'),
     (h: House) => putStubWall(h, id, { id: 's', wall: 0, offset: 10, length: 20 }),

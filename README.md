@@ -6,7 +6,7 @@ Measure a house room by room and get a floor plan. Walk each Room with the wall 
 
 - **Rooms** from measured Wall lengths and Corner angles, closed by a calculated last Wall or with every Wall measured and the Closure Gap spread across them.
 - **Floor Plans**: drag Rooms into place and they snap to their neighbours; rotate in 90° steps, lock a Room once it's right, and see another Floor faintly underneath to line up stairs.
-- **Walls with thickness**: Shared and External Walls drawn to scale, each thickness editable.
+- **Walls with thickness**: every wall drawn to scale, 4.5″ thick.
 - **Doors, Windows, Archways and Fireplaces** placed on a Wall by distance and width, shown from both sides of a Shared Wall; **Stub Walls** standing off a Wall into the Room.
 - **Labels** for name, area, ceiling height, Wall number and length and Opening width, each toggled, with adjustable text size and a colour legend.
 - **Export** to DXF (each kind of geometry on its own layer), SVG at 1:48, and PDF.

@@ -29,16 +29,12 @@ One enclosed space in the house, described by the closed outline of its Walls.
 _Avoid_: Space, area, zone
 
 **Wall**:
-One straight side of a Room's outline, with a measured length.
+One straight side of a Room's outline, with a measured length; it stands as a 4.5″ physical wall beyond the outline, a Shared Wall where another Room faces it.
 _Avoid_: Side, edge, segment
 
 **Shared Wall**:
-The physical wall between two adjacent Rooms on a Floor Plan, with a thickness separating their facing Walls.
+The physical wall between two adjacent Rooms on a Floor Plan, 4.5″ thick, separating their facing Walls.
 _Avoid_: Partition, dividing wall
-
-**External Wall**:
-The physical wall between a Room and the outside of the house, with a thickness that places its outer face beyond the Room's Wall.
-_Avoid_: Outer wall, exterior wall
 
 **Corner**:
 The point where two consecutive Walls of a Room meet, turning left or right by 90° unless an angle is measured; a reflex Corner (as in an L-shaped Room) turns the opposite way to the others.
@@ -53,7 +49,7 @@ The distance between where a Room's last Wall ends and where its first Wall bega
 _Avoid_: Error, drift, mismatch
 
 **Opening**:
-A gap through, or a recess in, a Shared Wall or External Wall, recorded once and shown in every Room it opens into; positioned by its distance from a Wall's starting Corner and sized by its width; either a Door, a Window, an Archway or a Fireplace.
+A gap through, or a recess in, a Wall, recorded once and shown in every Room it opens into; positioned by its distance from a Wall's starting Corner and sized by its width; either a Door, a Window, an Archway or a Fireplace.
 _Avoid_: Aperture, hole
 
 **Door**:
@@ -71,7 +67,7 @@ An Opening recessed into one side of a Wall for a fire; shown only in the Room i
 _Avoid_: Hearth, chimney breast
 
 **Stub Wall**:
-A short, full-height wall standing square off one of a Room's Walls into the Room, its other end free, partly separating one open space from another; positioned by its near face's distance from the Wall's starting Corner, sized by its length, and as thick as a Shared Wall (4.5″). It belongs to its Room alone and does not change the Room's area.
+A short, full-height wall standing square off one of a Room's Walls into the Room, its other end free, partly separating one open space from another; positioned by its near face's distance from the Wall's starting Corner, sized by its length, and 4.5″ thick, like every wall. It belongs to its Room alone and does not change the Room's area.
 _Avoid_: Wing wall, pony wall, half wall, knee wall (a pony wall is short in height, not in length)
 
 **Measurement**:

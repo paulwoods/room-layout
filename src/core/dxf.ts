@@ -6,7 +6,7 @@ import { planLabels, upright } from './labels'
 import { inches as display } from './measurement'
 import type { Point } from './room'
 
-const LAYERS = ['ROOMS', 'EXTERNAL-WALLS', 'SHARED-WALLS', 'DOORS', 'WINDOWS', 'ROOM-NAMES', 'WALL-LENGTHS', 'AREAS', 'CEILING-HEIGHTS', 'OPENING-WIDTHS', 'ARCHWAYS', 'FIREPLACES', 'STUB-WALLS']
+const LAYERS = ['ROOMS', 'WALLS', 'DOORS', 'WINDOWS', 'ROOM-NAMES', 'WALL-LENGTHS', 'AREAS', 'CEILING-HEIGHTS', 'OPENING-WIDTHS', 'ARCHWAYS', 'FIREPLACES', 'STUB-WALLS']
 
 const inches = (n: number) => display(n, '"')
 
@@ -49,7 +49,7 @@ export function floorDxf(floor: Floor): string {
         ]),
       ]
     }),
-    ...walls.flatMap(w => polyline(w.kind === 'shared' ? 'SHARED-WALLS' : 'EXTERNAL-WALLS', w.band, true)),
+    ...walls.flatMap(w => polyline('WALLS', w.band, true)),
     ...floorOpenings(floor).flatMap(o => [
       ...polyline(`${o.kind.toUpperCase()}S`, o.band, true),
       ...text('OPENING-WIDTHS', inches(o.width), o.at, 4, o.angle),

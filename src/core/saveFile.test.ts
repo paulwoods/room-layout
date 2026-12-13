@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { addFloor, addRoom, createHouse, rotateRoom } from './house'
-import { moveRoom, putStubWall, setWallThickness } from './walls'
+import { moveRoom, putStubWall } from './walls'
 import { putOpening } from './openings'
 import { setRoom } from './testing'
 import { parseSaveFile, toSaveFile } from './saveFile'
@@ -12,7 +12,6 @@ test('a save-file round-trips to an identical House', () => {
   const kitchen = house.floors[0].rooms[0].id
   house = setRoom(house, kitchen, { walls, closure: 'calculated', ceilingHeight: 96.5 })
   house = rotateRoom(moveRoom(house, kitchen, 30.2, -12), kitchen)
-  house = setWallThickness(house, kitchen, 1, 10)
   house = putOpening(house, { id: 'd', kind: 'door', room: kitchen, wall: 0, offset: 12.5, width: 32 })
   house = putOpening(house, { id: 'a', kind: 'archway', room: kitchen, wall: 1, offset: 5, width: 36 })
   house = putOpening(house, { id: 'f', kind: 'fireplace', room: kitchen, wall: 2, offset: 20, width: 48 })
@@ -32,7 +31,6 @@ test.each([
   ['a Stub Wall on a Wall that is not there', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": [{"length": 120, "turn": "left"}], "stubWalls": [{"id": "s", "wall": 3, "offset": 0, "length": 24}]}]}]}}'],
   ['a Room rotated 45°', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "placement": {"x": 0, "y": 0, "rotation": 45}, "walls": []}]}]}}'],
   ['a text ceiling height', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "ceilingHeight": "96", "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": []}]}]}}'],
-  ['a text Wall thickness', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "wallThickness": {"1": "8"}, "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": []}]}]}}'],
   ['an Opening that is not a Door, Window, Archway or Fireplace', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [], "openings": [{"id": "o", "kind": "hatch", "room": "r", "wall": 0, "offset": 10, "width": 30}]}]}}'],
   ['an Opening with a text width', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [], "openings": [{"id": "o", "kind": "door", "room": "r", "wall": 0, "offset": 10, "width": "30"}]}]}}'],
   ['an Opening on a Wall that is not there', '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": [{"length": 120, "turn": "left"}]}], "openings": [{"id": "o", "kind": "door", "room": "r", "wall": 9, "offset": 10, "width": 30}]}]}}'],
@@ -45,4 +43,9 @@ test.each([
 test('a save-file from before Openings existed still loads', () => {
   const text = '{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": []}]}}'
   expect(parseSaveFile(text).floors[0].openings).toBeUndefined()
+})
+
+test('an old save-file with per-Wall thickness overrides imports, without them', () => {
+  const house = parseSaveFile('{"format": "room-layout", "version": 1, "house": {"id": "h", "name": "12 Elm St", "floors": [{"id": "f", "name": "Ground", "rooms": [{"id": "r", "name": "Kitchen", "closure": "open", "wallThickness": {"1": 8}, "placement": {"x": 0, "y": 0, "rotation": 0}, "walls": []}]}]}}')
+  expect(house.floors[0].rooms[0]).not.toHaveProperty('wallThickness')
 })

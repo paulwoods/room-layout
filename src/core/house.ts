@@ -1,6 +1,6 @@
 // The House core: value types, CRUD, plan-coordinate mapping, and the tree-editing primitives every core
 // module reaches through. Each Wall is a list index: the Wall operations in walls.ts guard its Openings
-// and thickness overrides under insertions and deletions. Pure domain logic, no React or browser APIs.
+// and Stub Walls under insertions and deletions. Pure domain logic, no React or browser APIs.
 import { outline, round, roundPoint, type Closure, type Outline, type Point, type Wall } from './room'
 
 export interface Room {
@@ -11,13 +11,11 @@ export interface Room {
   /** Measured floor-to-ceiling height in inches; unset until entered. */
   ceilingHeight?: number
   placement: Placement
-  /** Thickness overrides in inches, by Wall index in the closed outline; unset Walls take the default. */
-  wallThickness?: Record<number, number>
   /** Unset on Rooms saved before Stub Walls existed. */
   stubWalls?: StubWall[]
 }
 
-/** A short wall standing square off one of its Room's Walls, into the Room, its other end free; as thick as a Shared Wall. */
+/** A short wall standing square off one of its Room's Walls, into the Room, its other end free; 4.5″ thick, like every wall. */
 export interface StubWall {
   id: string
   wall: number
@@ -80,7 +78,7 @@ export function addRoom(house: House, floorId: string, name: string): House {
   }
 }
 
-/** Change a Room's ceiling height. Its Walls and Closure change only through the Wall operations (walls.ts), which keep its Openings and thickness overrides on Walls that exist. */
+/** Change a Room's ceiling height. Its Walls and Closure change only through the Wall operations (walls.ts), which keep its Openings and Stub Walls on Walls that exist. */
 export function updateRoom(house: House, roomId: string, changes: Partial<Pick<Room, 'name' | 'ceilingHeight'>>): House {
   return changeRoom(house, roomId, r => ({ ...r, ...changes }))
 }
