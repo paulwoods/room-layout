@@ -20,7 +20,7 @@ Requires Node.js and a Postgres to talk to, found through the standard `PGHOST`,
 
 ```sh
 docker compose up -d   # Postgres, from docker-compose.yml
-export PGHOST=localhost PGUSER=postgres PGPASSWORD=dev
+export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres
 
 npm install
 npm run dev        # app and API at http://localhost:5173/
