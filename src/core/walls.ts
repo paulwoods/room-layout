@@ -48,21 +48,27 @@ const neighbourFaces = (floor: Floor, room: Room) =>
 /** The point the given distance along a Wall from its starting Corner. */
 export const along = (f: Face, s: number) => plus(f.a, plus(f.b, f.a, -1), s / Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y))
 
-// ponytail: snaps along one axis only, to the best-matching pair of Walls; a Room dropped into a corner between two neighbours needs a second drag.
+/**
+ * Snap: the best-matching pair of facing Walls, then the best pair not parallel to it, each made a Shared Wall apart at once.
+ * A pair parallel to the first, as with neighbours on opposite sides, is passed over: the Room snaps to the nearer only.
+ */
 function snap(floor: Floor, room: Room): Placement {
-  let best: { miss: number; shift: number; n: Point } | null = null
-  for (const f of faces(room)) {
-    for (const { g } of neighbourFaces(floor, room)) {
-      const m = facing(f, g)
-      if (!m || Math.abs(m.gap) > NEIGHBOUR_DISTANCE) continue
-      const miss = Math.abs(WALL - m.gap)
-      if (!best || miss < best.miss) best = { miss, shift: WALL - m.gap, n: g.n }
-    }
-  }
-  return best ? { ...room.placement, ...plus(room.placement, best.n, best.shift) } : room.placement
+  const pairs = faces(room).flatMap(f => neighbourFaces(floor, room).flatMap(({ g }) => {
+    const m = facing(f, g)
+    return m && Math.abs(m.gap) <= NEIGHBOUR_DISTANCE ? [{ shift: WALL - m.gap, n: g.n }] : []
+  })).sort((p, q) => Math.abs(p.shift) - Math.abs(q.shift))
+  const [a] = pairs
+  if (!a) return room.placement
+  const cross = (n: Point) => a.n.x * n.y - a.n.y * n.x
+  const b = pairs.find(p => Math.abs(cross(p.n)) > 1e-6)
+  // Moving the Room by d changes a pair's gap by d · n: solve d · a.n = a.shift and d · b.n = b.shift together.
+  const d = b
+    ? { x: (a.shift * b.n.y - b.shift * a.n.y) / cross(b.n), y: (b.shift * a.n.x - a.shift * b.n.x) / cross(b.n) }
+    : plus({ x: 0, y: 0 }, a.n, a.shift)
+  return { ...room.placement, ...plus(room.placement, d, 1) }
 }
 
-/** Drop a Room with its first Corner at (x, y), snapped to a nearby neighbour's Wall if there is one. */
+/** Drop a Room with its first Corner at (x, y), then Snap it to the nearby neighbours' Walls, if there are any. */
 export function moveRoom(house: House, roomId: string, x: number, y: number): House {
   const floor = floorOf(house, roomId)
   const room = floor.rooms.find(r => r.id === roomId)!

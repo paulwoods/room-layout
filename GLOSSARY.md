@@ -20,6 +20,10 @@ _Avoid_: Layout, map, blueprint
 The text a Room shows on the Floor Plan: its name, area and Ceiling height if entered, and each Wall's length with a text angle at its midpoint, kept upright for reading.
 _Avoid_: Annotation, marker
 
+**Snap**:
+What a Room dropped on a Floor Plan does near its neighbours: it moves so its Walls stand a Shared Wall apart from the facing Walls of the Rooms beside it, in up to two directions that are not parallel, as when dropped into a corner between two Rooms; with neighbours on opposite sides, it snaps to the nearer.
+_Avoid_: Align, attach, dock
+
 **Reference Floor**:
 Another Floor of the same House shown faintly beneath the Floor Plan being arranged, so its Rooms can be lined up with the storey above or below; it is only a guide and is never changed from there.
 _Avoid_: Underlay, overlay, ghost floor

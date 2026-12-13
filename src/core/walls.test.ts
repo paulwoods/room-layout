@@ -30,6 +30,42 @@ test('a Room dropped near a neighbour snaps parallel to it, 4.5" away', () => {
   expect(room(dropped, kitchen).placement).toEqual({ x: 0, y: 0, rotation: 0 })
 })
 
+/** The Kitchen and Hall, plus a 60 x 60 Den at (x, y); the Kitchen 120" deep when `deep`. */
+function withDen(x: number, y: number, deep = false) {
+  let { house, kitchen, hall } = kitchenAndHall()
+  if (deep) house = setRoom(house, kitchen, { walls: rectangle(120, 120) })
+  house = addRoom(house, house.floors[0].id, 'Den')
+  const den = house.floors[0].rooms[2].id
+  house = setRoom(house, den, { walls: rectangle(60, 60), closure: 'calculated' })
+  return { house: place(house, den, x, y), kitchen, hall, den }
+}
+
+test('a Room dropped into a corner between two neighbours snaps 4.5" from both', () => {
+  // The Kitchen runs x 0 to 120, y 0 to 120; the Den sits above where the Hall lands, from y 130.
+  const { house, hall } = withDen(125, 130, true)
+  // Dropped 6" east of the Kitchen and 6" below the Den: it moves west and up, to 4.5" from each.
+  expect(room(moveRoom(house, hall, 126, 64), hall).placement).toEqual({ x: 124.5, y: 65.5, rotation: 0 })
+})
+
+test('a Room dropped between neighbours on opposite sides snaps to the nearer one only', () => {
+  // The Kitchen ends at x 120; the Den starts at x 190. The 60" Hall dropped at x 126 is 6" from the Kitchen and 4" from the Den.
+  const { house, hall } = withDen(190, 0)
+  expect(room(moveRoom(house, hall, 126, 0), hall).placement).toEqual({ x: 125.5, y: 0, rotation: 0 })
+})
+
+test('a Room dropped against the Kitchen and a neighbour\'s 45° Wall snaps 4.5" from both at once', () => {
+  // The Hall is a right triangle, (0,0) (60,0) (0,60): its 45° Wall faces north-east. The Den is a right triangle whose
+  // 45° Wall faces south-west, along x + y = 190.8, clear of the Kitchen.
+  let { house, hall, den } = withDen(110.4, 80.4)
+  house = setRoom(house, hall, { walls: [{ length: 60, turn: 'left', angle: 45 }, { length: 84.9, turn: 'left', angle: 45 }], closure: 'calculated' })
+  house = setRoom(house, den, { walls: [{ length: 60, turn: 'right' }, { length: 60, turn: 'right', angle: 45 }], closure: 'calculated' })
+  // Dropped 6" east of the Kitchen and 2.7" off the Den: snapping west alone would leave the 45° gap wrong, and
+  // snapping along each Wall in turn would pull it off the Kitchen. Both come out 4.5".
+  const dropped = moveRoom(house, hall, 126, 1)
+  expect(room(dropped, hall).placement).toEqual({ x: 124.5, y: -0.1, rotation: 0 })
+  expect(floorWalls(dropped.floors[0]).filter(w => w.room === hall && w.shared).map(w => w.thickness)).toEqual([4.5, 4.5])
+})
+
 test('a Room dropped far from every neighbour stays where it was dropped', () => {
   const { house, hall } = kitchenAndHall()
   expect(room(moveRoom(house, hall, 200, 10.3), hall).placement).toEqual({ x: 200, y: 10.3, rotation: 0 })
