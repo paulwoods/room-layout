@@ -24,6 +24,10 @@ _Avoid_: Annotation, marker
 What a Room dropped on a Floor Plan does near its neighbours: it moves so its Walls stand a Shared Wall apart from the facing Walls of the Rooms beside it, in up to two directions that are not parallel, as when dropped into a corner between two Rooms; with neighbours on opposite sides, it snaps to the nearer.
 _Avoid_: Align, attach, dock
 
+**Fill**:
+Making a new Room in a gap between Rooms on a Floor Plan without measuring it: tapping inside the gap finds the nearest facing Wall to the east, north, west and south, and the new Room is the rectangle a Shared Wall inside them, square with the Floor Plan. Every side must be fully backed by neighbouring Walls; a gap open on any side cannot be filled.
+_Avoid_: Infill, auto-room, detect room
+
 **Reference Floor**:
 Another Floor of the same House shown faintly beneath the Floor Plan being arranged, so its Rooms can be lined up with the storey above or below; it is only a guide and is never changed from there.
 _Avoid_: Underlay, overlay, ghost floor

@@ -10,6 +10,8 @@ import { FloorPlan, SelectedRoom } from './FloorPlan'
 import { AddForm, RenameForm } from './NameForms'
 import { RoomView } from './RoomView'
 import { splitRoom } from './core/split'
+import { fillGap, gapAt } from './core/fill'
+import type { Point } from './core/room'
 import { ShowLabels, useShown } from './ShowLabels'
 
 interface Props {
@@ -26,6 +28,9 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
   const [referenceId, setReferenceId] = useState('')
   const [renaming, setRenaming] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  // The spot last tapped on the Floor Plan; its gap, worked out afresh as the Floor changes, is a Room to Fill it with, or why it can't be.
+  const [tapped, setTapped] = useState<Point | null>(null)
+  const fill = tapped && gapAt(floor, tapped)
   // Held here, not in RoomView, so the Room screen's toggles carry back to the Floor Plan.
   const [show, setShow] = useShown()
   const others = house.floors.filter(f => f.id !== floor.id)
@@ -79,7 +84,10 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
       </div>
       <div className="drawing">
         <ShowLabels show={show} onChange={setShow} walls />
-        <FloorPlan floor={floor} reference={reference} show={show} selected={selected} onSelect={setSelected} onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))} onOpen={onOpenRoom} />
+        <FloorPlan floor={floor} reference={reference} show={show} selected={selected}
+          onSelect={id => { setSelected(id); if (id) setTapped(null) }}
+          onMove={(id, x, y) => onChange(moveRoom(house, id, x, y))} onOpen={onOpenRoom}
+          onTap={setTapped} preview={fill && !('error' in fill) ? fill : null} />
       </div>
       <div className="forms">
         <SelectedRoom
@@ -88,6 +96,19 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
           onRotate={id => onChange(rotateRoom(house, id))}
           onLock={(id, locked) => onChange(lockRoom(house, id, locked))}
         />
+        {fill && ('error' in fill
+          ? <p className="hint">{fill.error}</p>
+          : (
+            <div className="fill">
+              <p className="hint">Fill the gap with a {fill.width.toFixed(1)}″ × {fill.depth.toFixed(1)}″ Room:</p>
+              <AddForm placeholder="New Room's name" button="Create Room" onAdd={name => {
+                const out = fillGap(house, floor.id, fill, name)
+                onChange(out.house)
+                setTapped(null)
+                setSelected(out.roomId)
+              }} />
+            </div>
+          ))}
         <ul className="list">
           {floor.rooms.map(r => (
             <li key={r.id} className="floor">

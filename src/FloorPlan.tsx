@@ -3,6 +3,8 @@ import { planOutline, type Floor, type Room } from './core/house'
 import { floorPlanBody } from './core/planSvg'
 import type { Shown } from './core/labels'
 import { bounds, type Outline, type Point } from './core/room'
+import type { Gap } from './core/fill'
+import { WALL_COLOUR } from './core/planSvg'
 
 interface Props {
   floor: Floor
@@ -13,6 +15,10 @@ interface Props {
   onSelect: (roomId: string | null) => void
   onMove: (roomId: string, x: number, y: number) => void
   onOpen: (roomId: string) => void
+  /** A tap on the background, at its plan point; null when the background is dragged instead. */
+  onTap: (at: Point | null) => void
+  /** A Fill's Room, drawn dashed before it is made. */
+  preview: Gap | null
 }
 
 /** Screen pixels from plan inches: screen = t + plan * k, with plan y flipped (plan y points up). */
@@ -23,7 +29,7 @@ type Gesture = { kind: 'pan'; start?: Point } | { kind: 'room'; id: string; star
 const moved = (room: Room, dx: number, dy: number): Room => ({ ...room, placement: { ...room.placement, x: room.placement.x + dx, y: room.placement.y + dy } })
 
 /** The Floor Plan: drag Rooms, click the background to clear the selection, double-click a Room to open it, drag the background to pan, pinch or wheel to zoom. */
-export function FloorPlan({ floor, reference, show, selected, onSelect, onMove, onOpen }: Props) {
+export function FloorPlan({ floor, reference, show, selected, onSelect, onMove, onOpen, onTap, preview }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [view, setView] = useState<View>({ tx: 0, ty: 0, k: 1 })
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null)
@@ -113,7 +119,12 @@ export function FloorPlan({ floor, reference, show, selected, onSelect, onMove, 
 
   function up(e: PointerEvent<SVGSVGElement>) {
     const g = gesture.current, p = local(e)
-    if (g?.kind === 'pan' && g.start && Math.hypot(p.x - g.start.x, p.y - g.start.y) < 4) onSelect(null)
+    if (g?.kind === 'pan' && g.start) {
+      if (Math.hypot(p.x - g.start.x, p.y - g.start.y) < 4) {
+        onSelect(null)
+        onTap({ x: (p.x - view.tx) / view.k, y: (view.ty - p.y) / view.k })
+      } else onTap(null)
+    }
     pointers.current.delete(e.pointerId)
     if (gesture.current?.kind === 'room' && drag) {
       const room = floor.rooms.find(r => r.id === drag.id)!
@@ -134,6 +145,10 @@ export function FloorPlan({ floor, reference, show, selected, onSelect, onMove, 
     }} role="img" aria-label={`${floor.name} Floor Plan`} fontFamily="sans-serif" textAnchor="middle" dominantBaseline="central">
         {/* The same drawing as the SVG export, in plan inches; this transform is the pan and zoom. */}
         <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`} dangerouslySetInnerHTML={{ __html: floorPlanBody(shown, reference, show, selected ?? undefined) }} />
+        {preview && (
+          <rect className="fill-preview" x={view.tx + preview.x * view.k} y={view.ty - (preview.y + preview.depth) * view.k} width={preview.width * view.k} height={preview.depth * view.k}
+            fill={WALL_COLOUR} fillOpacity={0.3} stroke="#c0392b" strokeWidth={2} strokeDasharray="6 4" pointerEvents="none" />
+        )}
     </svg>
   )
 }
