@@ -28,7 +28,7 @@ const label = (cls: string, text: string, at: Point, size: number, angle?: numbe
   `<text class="${cls}" ${angle !== undefined ? `transform="translate(${at.x} ${-at.y || 0}) rotate(${-angle || 0})"` : `x="${at.x}" y="${-at.y || 0}"`} font-size="${r(size)}" fill="#1a202c" stroke="#fff" stroke-width="${r(size / 5)}" paint-order="stroke">${escape(text)}</text>`
 
 /** Everything the Floor Plan draws, in plan inches, plus the box around it. */
-function draw(floor: Floor, reference: Outline[], show: Shown, selected?: string) {
+function draw(floor: Floor, reference: Outline[], show: Shown, onScreen: boolean, selected?: string) {
   const walls = floorWalls(floor), openings = floorOpenings(floor), outlines = floor.rooms.map(planOutline)
   const b = bounds([...walls.flatMap(w => w.band), ...outlines.flatMap(o => o.corners), ...reference.flatMap(o => o.corners), { x: 0, y: 0 }])
   const box = { x: b.minX, y: -b.maxY, w: b.maxX - b.minX, h: b.maxY - b.minY }
@@ -42,6 +42,9 @@ function draw(floor: Floor, reference: Outline[], show: Shown, selected?: string
     ...floor.rooms.map((room, i) => {
       const o = outlines[i], labels = planLabels(room), at = toPlan(room, labels.at)
       const below = (lines: number) => ({ x: at.x, y: r(at.y - lines * text * 1.1) })
+      // On screen only, a Locked Room's name has a padlock before it, or the padlock alone in its place when names are hidden.
+      const lock = onScreen && room.placement.locked
+      const lines = lock ? centreLines({ ...labels, name: show.name ? `🔒 ${labels.name}` : '🔒' }, { ...show, name: true }) : centreLines(labels, show)
       return [
         `<g data-room="${escape(room.id)}"${room.id === selected ? ' class="selected"' : ''}>`,
         shape(o, `class="room" fill="${o.closed ? '#e8eef6' : 'none'}" fill-opacity=".85" stroke="#1f3a5f"`),
@@ -50,7 +53,7 @@ function draw(floor: Floor, reference: Outline[], show: Shown, selected?: string
           + (show.wallLength ? label('length', inches(s.length), toPlan(room, s.at), text * 0.8, upright(s.angle + room.placement.rotation)) : '')),
         show.startCorner && o.corners[0] ? `<circle cx="${o.corners[0].x}" cy="${-o.corners[0].y || 0}" r="${font / 4}" fill="#c0392b"/>` : '',
         // Placed as in the DXF: the first line at the Room's centre, the rest below it; the name, when shown, is the first.
-        ...centreLines(labels, show).map(([kind, line], i) => label(kind, line, i ? below(i) : at, kind === 'name' ? text : text * 0.8)),
+        ...lines.map(([kind, line], i) => label(kind, line, i ? below(i) : at, kind === 'name' ? text : text * 0.8)),
         ...labels.walls.map((w, i) => {
           const words = wallText(i, w.length, show)
           if (!words) return ''
@@ -75,7 +78,7 @@ function draw(floor: Floor, reference: Outline[], show: Shown, selected?: string
 }
 
 /** The Floor Plan as it appears on screen, for FloorPlan.tsx to place with its pan-and-zoom transform. */
-export const floorPlanBody = (floor: Floor, reference: Outline[], show: Shown, selected?: string) => draw(floor, reference, show, selected).body
+export const floorPlanBody = (floor: Floor, reference: Outline[], show: Shown, selected?: string) => draw(floor, reference, show, true, selected).body
 
 /**
  * The Floor Plan as a standalone SVG file, at 1:48 (¼″ to the foot) so it opens in a browser or Inkscape and prints readably,
@@ -83,7 +86,7 @@ export const floorPlanBody = (floor: Floor, reference: Outline[], show: Shown, s
  * It shows the labels, at the text size, that the Floor Plan on screen does.
  */
 export function floorPlanSvg(floor: Floor, show: Shown): { svg: string; width: number; height: number } {
-  const { box, font, body } = draw(floor, [], show)
+  const { box, font, body } = draw(floor, [], show, false)
   // The margin grows with larger text, so labels near the edge stay on the page.
   const pad = font * 3 * Math.max(1, show.textSize / 100)
   const x = box.x - pad, y = box.y - pad, w = box.w + pad * 2, h = box.h + pad * 2

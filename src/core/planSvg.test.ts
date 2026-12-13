@@ -116,3 +116,24 @@ test("the Start dot toggle hides each Room's starting Corner", () => {
   const circles = (startCorner: boolean) => parse(floorPlanBody(floor, [], { ...ALL_SHOWN, startCorner })).filter(e => e.name === 'circle')
   expect([circles(true).length, circles(false).length]).toEqual([2, 0])
 })
+
+const locked: Floor = { ...floor, rooms: [{ ...room('k', 'Kitchen', 0, 0), placement: { x: 0, y: 0, rotation: 0, locked: true } }, room('d', 'Dining', 0, 64.5)] }
+
+test("on screen, a Locked Room's name has a padlock before it; an unlocked Room's does not", () => {
+  const names = parse(floorPlanBody(locked, [], ALL_SHOWN)).filter(e => e.attrs.class === 'name')
+  expect(names.map(e => e.text)).toEqual(['🔒 Kitchen', 'Dining'])
+})
+
+test('on screen with Room names hidden, a Locked Room still shows its padlock at its centre, at the name size', () => {
+  const at = (show: typeof ALL_SHOWN) => parse(floorPlanBody(locked, [], show)).filter(e => e.name === 'text')
+  const hidden = at({ ...ALL_SHOWN, name: false })
+  const shown = at(ALL_SHOWN).find(e => e.attrs.class === 'name')!
+  const lock = hidden.find(e => e.text === '🔒')!
+  expect([lock.attrs.x, lock.attrs.y, lock.attrs['font-size']]).toEqual([shown.attrs.x, shown.attrs.y, shown.attrs['font-size']])
+  expect(hidden.filter(e => e.text.includes('Dining'))).toEqual([])
+})
+
+test('the SVG file never shows a padlock, even for a Locked Room', () => {
+  expect(floorPlanSvg(locked, ALL_SHOWN).svg).not.toContain('🔒')
+  expect(floorPlanSvg(locked, { ...ALL_SHOWN, name: false }).svg).not.toContain('🔒')
+})
