@@ -36,24 +36,30 @@ export function FloorPlan({ floor, reference, show, selected, onSelect, onMove, 
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null)
   const pointers = useRef(new Map<number, Point>())
   const gesture = useRef<Gesture | null>(null)
+  // The plan's extent when it opened, in inches; the scale that fits it in a box is how resizes are measured.
+  const extent = useRef({ w: 120, h: 120 })
+  const fitScale = (box: { width: number; height: number }) => Math.min(box.width / extent.current.w, box.height / extent.current.h)
 
   // Fit every Room (and the origin) on screen when the Floor Plan opens.
   useLayoutEffect(() => {
     const rect = svg.current!.getBoundingClientRect()
     const corners = floor.rooms.flatMap(r => planOutline(r).corners).concat(reference.flatMap(o => o.corners), { x: 0, y: 0 })
     const { minX, maxX, minY, maxY } = bounds(corners)
-    const k = Math.min(rect.width / Math.max(maxX - minX, 120), rect.height / Math.max(maxY - minY, 120)) * 0.8
+    extent.current = { w: Math.max(maxX - minX, 120), h: Math.max(maxY - minY, 120) }
+    const k = fitScale(rect) * 0.8
     setView({ k, tx: rect.width / 2 - ((minX + maxX) / 2) * k, ty: rect.height / 2 + ((minY + maxY) / 2) * k })
   }, [])
 
   // When the window resizes, scale the drawing with it, keeping the same middle in the middle.
+  // Scaled by the change in the fitting scale, so a resize and its reverse cancel: a plain min of the width and
+  // height ratios shrank the plan a little on every narrow-then-wide round trip as the box changed shape.
   useEffect(() => {
     const el = svg.current!
     let size = el.getBoundingClientRect()
     const observer = new ResizeObserver(() => {
       const next = el.getBoundingClientRect()
       if (size.width && size.height && next.width && next.height) {
-        const f = Math.min(next.width / size.width, next.height / size.height)
+        const f = fitScale(next) / fitScale(size)
         const { width: w0, height: h0 } = size
         setView(v => ({ k: v.k * f, tx: next.width / 2 - (w0 / 2 - v.tx) * f, ty: next.height / 2 - (h0 / 2 - v.ty) * f }))
       }
