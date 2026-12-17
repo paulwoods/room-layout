@@ -29,7 +29,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 button.primary { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-accent-ink); }
 button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .icon { flex: none; width: 20px; height: 20px; }
-button:has(> .icon:only-child) { padding: 0; }
+/* Icon-only buttons carry an aria-label; :only-child would ignore text nodes and catch Rotate and Lock too. */
+button[aria-label]:has(> .icon) { padding: 0; }
 @media (hover: hover) {
   button:not(:disabled):hover, .file:hover { background: var(--color-paper-3); }
   button.primary:not(:disabled):hover { background: var(--color-ink-2); }
@@ -57,7 +58,9 @@ h2 + .list { border-top: var(--rule-hair) solid var(--color-ink); }
 .list > li { display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-2xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
 .list > li > form { flex: 1; }
 .row { flex: 1; justify-content: space-between; min-width: 0; min-height: 48px; padding: 0 var(--space-sm); border-color: transparent; background: none; font-size: var(--text-md); text-align: left; }
-.row > span { display: inline-flex; align-items: center; gap: var(--space-xs); overflow: hidden; text-overflow: ellipsis; }
+.row > span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.row > span > .icon { margin-right: var(--space-xs); vertical-align: -4px; }
+.row small { flex: none; }
 .row small { color: var(--color-muted); font: 500 var(--text-sm)/1 var(--font-outlier); }
 .list > li > button:not(.row) { border-color: transparent; background: none; color: var(--color-muted); }
 @media (hover: hover) { .list > li > button:not(:disabled):hover { background: var(--color-paper-3); color: var(--color-ink); } }
@@ -122,7 +125,7 @@ h2 + .list { border-top: var(--rule-hair) solid var(--color-ink); }
 .ceiling input { max-width: 8rem; }
 .reference-floor { display: flex; align-items: center; gap: var(--space-sm); }
 .reference-floor select { flex: 1; }
-.rotate { justify-content: flex-start; }
+.rotate { justify-content: flex-start; white-space: normal; text-align: left; }
 .fill { display: grid; gap: var(--space-xs); padding: var(--space-md); border: var(--rule-hair) dashed var(--color-pencil); }
 .export { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); font-weight: 500; }
 .export > :first-child { margin-left: var(--space-xs); }
@@ -163,11 +166,12 @@ button.close { display: inline-flex; justify-self: start; }
   .split > .head { grid-area: head; }
   .split > .forms { grid-area: forms; }
   .split > .drawing { grid-area: drawing; position: sticky; top: calc(var(--bar) + var(--space-lg)); align-self: start; height: calc(100dvh - var(--bar) - 2 * var(--space-lg) - var(--footer)); grid-template-rows: auto auto minmax(0, 1fr); }
-  .split .plan, .split .outline { min-height: 0; height: 100%; max-height: none; }
+  .split .plan, .split .outline { grid-row: 3; min-height: 0; height: 100%; max-height: none; }
   /* ↶ ↷ join the bar. */
   .undo { top: 0; bottom: auto; right: var(--space-lg); z-index: var(--z-toast); height: var(--bar); align-items: center; }
   .undo button { min-width: var(--control); min-height: var(--control); background: var(--color-sheet); border-color: var(--color-sheet-rule); color: var(--color-sheet-ink); }
   .undo ~ main { padding-bottom: var(--space-lg); }
+  .undo button:focus-visible { outline-color: var(--color-sheet-ink); }
 }
 @media (min-width: 60rem) and (hover: hover) { .undo button:not(:disabled):hover { background: var(--color-ink-2); } }
 @media (pointer: coarse) { :root { --control: 48px; } }
