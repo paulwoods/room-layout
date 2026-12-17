@@ -5,6 +5,7 @@ import { download } from './download'
 import { count } from './format'
 import { FloorView } from './FloorView'
 import { AddForm, RenameForm } from './NameForms'
+import { Icon } from './Icon'
 
 interface Props {
   house: House
@@ -36,7 +37,7 @@ export function HouseView({ house, onChange, onDelete, floorId, roomId, onOpen, 
       ) : (
         <div className="title">
           <h1>{house.name}</h1>
-          <button aria-label="Rename House" onClick={() => setRenaming(house.id)}>✎</button>
+          <button aria-label="Rename House" onClick={() => setRenaming(house.id)}><Icon name="edit" /></button>
         </div>
       )}
       <h2>Floors</h2>
@@ -48,12 +49,12 @@ export function HouseView({ house, onChange, onDelete, floorId, roomId, onOpen, 
             ) : (
               <>
                 <button className="row" onClick={() => onOpen({ floor: f.id })}>
-                  {f.name} <small>({count(f.rooms.length, 'Room')})</small>
+                  <span>{f.name}</span> <small>{count(f.rooms.length, 'Room')}</small>
                 </button>
-                <button aria-label={`Move ${f.name} up`} disabled={i === 0} onClick={() => onChange(moveFloor(house, f.id, -1))}>↑</button>
-                <button aria-label={`Move ${f.name} down`} disabled={i === house.floors.length - 1} onClick={() => onChange(moveFloor(house, f.id, 1))}>↓</button>
-                <button aria-label={`Rename ${f.name}`} onClick={() => setRenaming(f.id)}>✎</button>
-                <button aria-label={`Delete ${f.name}`} disabled={house.floors.length === 1} onClick={() => confirmDeleteFloor(f)}>✕</button>
+                <button aria-label={`Move ${f.name} up`} disabled={i === 0} onClick={() => onChange(moveFloor(house, f.id, -1))}><Icon name="up" /></button>
+                <button aria-label={`Move ${f.name} down`} disabled={i === house.floors.length - 1} onClick={() => onChange(moveFloor(house, f.id, 1))}><Icon name="down" /></button>
+                <button aria-label={`Rename ${f.name}`} onClick={() => setRenaming(f.id)}><Icon name="edit" /></button>
+                <button aria-label={`Delete ${f.name}`} disabled={house.floors.length === 1} onClick={() => confirmDeleteFloor(f)}><Icon name="close" /></button>
               </>
             )}
           </li>

@@ -13,6 +13,7 @@ import { splitRoom } from './core/split'
 import { fillGap, gapAt } from './core/fill'
 import type { Point } from './core/room'
 import { ShowLabels, useShown } from './ShowLabels'
+import { Icon } from './Icon'
 
 interface Props {
   house: House
@@ -117,10 +118,10 @@ export function FloorView({ house, floor, onChange, roomId, onOpenRoom, onBack }
               ) : (
                 <>
                   <button className="row" onClick={() => onOpenRoom(r.id)}>
-                    {r.placement.locked && '🔒 '}{r.name} <small>({count(r.walls.length, 'Wall')})</small>
+                    <span>{r.placement.locked && <Icon name="lock" />}{r.name}</span> <small>{count(r.walls.length, 'Wall')}</small>
                   </button>
-                  <button aria-label={`Rename ${r.name}`} disabled={r.placement.locked} onClick={() => setRenaming(r.id)}>✎</button>
-                  <button aria-label={`Delete ${r.name}`} disabled={r.placement.locked} onClick={() => onChange(deleteRoom(house, r.id))}>✕</button>
+                  <button aria-label={`Rename ${r.name}`} disabled={r.placement.locked} onClick={() => setRenaming(r.id)}><Icon name="edit" /></button>
+                  <button aria-label={`Delete ${r.name}`} disabled={r.placement.locked} onClick={() => onChange(deleteRoom(house, r.id))}><Icon name="close" /></button>
                 </>
               )}
             </li>

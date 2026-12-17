@@ -6,6 +6,7 @@ import './style.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <header className="bar"><span className="wordmark">Room Layout</span></header>
     <App />
     <footer className="footer">
       <span>Room Layout</span>

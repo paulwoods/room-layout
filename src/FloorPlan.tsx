@@ -5,6 +5,7 @@ import type { Shown } from './core/labels'
 import { bounds, type Outline, type Point } from './core/room'
 import type { Gap } from './core/fill'
 import { WALL_COLOUR } from './core/planSvg'
+import { Icon } from './Icon'
 
 interface Props {
   floor: Floor
@@ -165,8 +166,8 @@ export function SelectedRoom({ floor, roomId, onRotate, onLock }: {
   const locked = !!selectedRoom.placement.locked
   return (
     <>
-      <button className="rotate" disabled={locked} onClick={() => onRotate(selectedRoom.id)}>⟲ Rotate {selectedRoom.name} 90°</button>
-      <button className="rotate" onClick={() => onLock(selectedRoom.id, !locked)}>{locked ? `🔓 Unlock ${selectedRoom.name}` : `🔒 Lock ${selectedRoom.name}`}</button>
+      <button className="rotate" disabled={locked} onClick={() => onRotate(selectedRoom.id)}><Icon name="rotate" />Rotate {selectedRoom.name} 90°</button>
+      <button className="rotate" onClick={() => onLock(selectedRoom.id, !locked)}>{locked ? <><Icon name="unlock" />Unlock {selectedRoom.name}</> : <><Icon name="lock" />Lock {selectedRoom.name}</>}</button>
     </>
   )
 }

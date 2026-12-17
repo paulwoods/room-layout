@@ -1,100 +1,184 @@
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; font: 18px/1.4 system-ui, sans-serif; }
-main { padding: 1rem; max-width: 40rem; margin: auto; }
-form { display: flex; gap: .5rem; margin: .5rem 0; }
-input, button { font: inherit; padding: .75rem; min-height: 48px; }
-select { font: inherit; padding: .75rem; min-height: 48px; flex: 1; }
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Blueprint (deal 3/3, seed measuring-tool-drawing-house-b0a5·b67c83e9·2026-12-17·r0) · redesign: full
+ * nav: a cyanotype bar, the wordmark, undo and redo on the right at desktop · signature: the drawing pinned on a drafting grid inside a double keyline · states: loading (blank until the Houses arrive), error (server unreachable, save trouble, invalid field), empty, full · blueprint: whiteprint
+ * axes: light/geometric-sans/neutral · posture: drenched · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: H, every row was a grey button of equal weight; rows became a keylined register with the name leading and the count in mono, actions quiet at the edge */
+/* Hallmark · dismissed F4 · .undo buttons fill with the bar's own cyanotype at desktop, a surface of the bar and not a second primary */
+/* Hallmark · dismissed 19 · "Unlock" is the glossary's verb for a locked Room (GLOSSARY.md: "until it is unlocked"), the literal action, not a buzzword */
+/* Hallmark · kept the desktop split (forms left, the drawing pinned right) at the owner's request */
+@import url("./tokens.css");
+@import url("./base.css");
+
+/* The bar: a band of the cyanotype sheet, the wordmark in the drafting face. */
+.bar { position: sticky; top: 0; z-index: var(--z-sticky-nav); display: flex; align-items: center; height: var(--bar); padding-inline: var(--space-md); background: var(--color-sheet); color: var(--color-sheet-ink); border-bottom: var(--rule-heavy) solid var(--color-sheet-rule); }
+.wordmark { font: 600 var(--text-md)/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); align-content: start; max-width: 44rem; padding: var(--space-lg) var(--space-md) var(--space-2xl); }
+h1 { text-transform: uppercase; line-height: 1.02; }
+h2 { text-transform: uppercase; line-height: 1.02; max-width: none; }
+
+/* The screen's head: where you came from, then what this sheet is. */
+.head { display: grid; gap: var(--space-xs); padding-bottom: var(--space-md); border-bottom: var(--rule-heavy) solid var(--color-ink); }
+.title { display: flex; align-items: center; gap: var(--space-sm); padding-bottom: var(--space-md); border-bottom: var(--rule-heavy) solid var(--color-ink); }
+.title h1 { flex: 0 1 auto; }
+main > h1 { max-width: none; padding-bottom: var(--space-md); border-bottom: var(--rule-heavy) solid var(--color-ink); }
+
+/* Controls: square, hairline, the ink fill only on the primary. */
+button, .file { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: var(--control); min-width: var(--control); padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); border-radius: 0; background: var(--color-paper); color: var(--color-ink); font: 500 var(--text-sm)/1.2 var(--font-body); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+button:active, .file:active { transform: translateY(1px); }
+button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+button.primary { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-accent-ink); }
+button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.icon { flex: none; width: 20px; height: 20px; }
+button:has(> .icon:only-child) { padding: 0; }
+@media (hover: hover) {
+  button:not(:disabled):hover, .file:hover { background: var(--color-paper-3); }
+  button.primary:not(:disabled):hover { background: var(--color-ink-2); }
+}
+.back { justify-self: start; min-height: 32px; min-width: 0; padding: 0; border: 0; background: none; color: var(--color-muted); font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+@media (hover: hover) { .back:not(:disabled):hover { background: none; color: var(--color-ink); } }
+
+/* Fields: a hairline edge at 3:1, the ring inset, measurements in mono. */
+input, select { min-height: var(--control); padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: 0; background: var(--color-paper); color: var(--color-ink); font-size: var(--text-md); outline: 2px solid transparent; outline-offset: -3px; }
 input { flex: 1; min-width: 0; }
-input[aria-invalid="true"] { outline: 2px solid #c0392b; }
-.list, .walls { padding: 0; list-style: none; }
-.row { width: 100%; text-align: left; margin-bottom: .5rem; }
-.back { border: none; background: none; padding-left: 0; color: #1f3a5f; }
-.walls li:focus-within { background: #ffc0cb; box-shadow: 0 0 0 .3rem #ffc0cb; }
-.walls li { display: flex; gap: .5rem; margin-bottom: .5rem; align-items: center; }
-.walls .n { min-width: 1.5rem; color: #666; }
-.calculated { flex: 1; padding: .75rem; color: #555; font-style: italic; }
-.close { display: grid; gap: .5rem; width: 100%; margin-top: .5rem; }
-.hint { color: #555; font-size: .9rem; }
-.outline { width: 100%; max-height: 45vh; }
-.outline .room, .outline polyline { fill: #e8eef6; stroke: #1f3a5f; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.outline polyline { fill: none; }
-.outline circle { fill: #c0392b; }
-.title { display: flex; align-items: center; gap: .5rem; }
-.title h1 { flex: 1; }
-.floor { display: flex; gap: .25rem; margin-bottom: .5rem; }
-.floor .row { flex: 1; margin: 0; min-width: 0; }
-.floor > button:not(.row) { min-width: 44px; padding: .5rem; }
-.floor form { flex: 1; margin: 0; }
-.danger { width: 100%; margin-top: 2rem; color: #c0392b; }
-.walls li > button { min-width: 40px; padding: .5rem; }
-.walls .length { flex: 1; }
-.walls .angle { flex: 0 0 4rem; }
-.walls .turn { min-width: 48px; font-size: 1.2rem; }
-.walls .corner-spacer { flex: 0 0 calc(4rem + 48px + .5rem); }
-.gap { font-weight: 600; }
-.gap.too-big { color: #c0392b; }
-.wide { display: block; width: 100%; margin-top: 1rem; }
-.file { padding: .75rem; min-height: 48px; text-align: center; border: 1px solid #767676; border-radius: 4px; background: #efefef; cursor: pointer; }
+input[inputmode="decimal"] { font-family: var(--font-outlier); font-weight: 500; font-variant-numeric: tabular-nums; }
+input::placeholder { color: var(--color-muted); opacity: 1; font-family: var(--font-body); font-weight: 400; }
+input:focus-visible, select:focus-visible { outline-color: var(--color-focus); }
+input:disabled, select:disabled { opacity: 0.55; cursor: not-allowed; }
+input[aria-invalid="true"] { border-color: var(--color-error); background: color-mix(in oklab, var(--color-error) 6%, var(--color-paper)); }
+@media (hover: hover) { input:not(:disabled):hover, select:not(:disabled):hover { background: var(--color-paper-2); } }
+input[type="checkbox"] { flex: none; width: 1rem; height: 1rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--color-ink); }
+form { display: flex; gap: var(--space-xs); margin: 0; }
+fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); border: 0; padding: 0; margin: 0; min-width: 0; }
+label { font-size: var(--text-sm); font-weight: 500; }
+
+/* Registers: Houses, Floors and Rooms as keylined rows, the name leading, the count in mono. */
+.list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+h2 + .list { border-top: var(--rule-hair) solid var(--color-ink); }
+.list > li { display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-2xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.list > li > form { flex: 1; }
+.row { flex: 1; justify-content: space-between; min-width: 0; min-height: 48px; padding: 0 var(--space-sm); border-color: transparent; background: none; font-size: var(--text-md); text-align: left; }
+.row > span { display: inline-flex; align-items: center; gap: var(--space-xs); overflow: hidden; text-overflow: ellipsis; }
+.row small { color: var(--color-muted); font: 500 var(--text-sm)/1 var(--font-outlier); }
+.list > li > button:not(.row) { border-color: transparent; background: none; color: var(--color-muted); }
+@media (hover: hover) { .list > li > button:not(:disabled):hover { background: var(--color-paper-3); color: var(--color-ink); } }
+
+.file { position: relative; justify-self: start; }
 .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.file:focus-within { outline: 2px solid #1f3a5f; }
-.outline text { fill: #1f3a5f; stroke: #fff; paint-order: stroke; text-anchor: middle; dominant-baseline: middle; }
-.outline .room-label { font-weight: 600; }
-.ceiling, .reference-floor { display: flex; align-items: center; gap: .5rem; }
-.plan { display: block; width: 100%; height: 55vh; touch-action: none; border: 1px solid #ccd; background: #fafbfd; user-select: none; }
+.file:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.wide { justify-self: start; }
+.danger { justify-self: start; margin-top: var(--space-xl); border-color: var(--color-error); color: var(--color-error); }
+
+.hint { max-width: 60ch; color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; }
+.gap { font: 500 var(--text-sm)/1.4 var(--font-outlier); }
+.gap.too-big { color: var(--color-error); }
+.save-trouble { position: sticky; top: var(--bar); z-index: var(--z-sticky); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: 0; padding: var(--space-xs) var(--space-md); background: var(--color-warn); border-bottom: var(--rule-hair) solid var(--color-warn-rule); color: var(--color-ink); }
+
+/* Undo and redo: by the thumb on a phone; in the bar at desktop. */
+.undo { position: fixed; right: var(--space-md); bottom: var(--space-md); z-index: var(--z-raised); display: flex; }
+.undo button { min-width: 48px; min-height: 48px; background: var(--color-paper); border-color: var(--color-ink); }
+.undo button + button { border-left: 0; }
+.undo ~ main { padding-bottom: var(--space-3xl); }
+
+/* The drawing: pinned on the drafting grid, a double keyline round it. */
+.drawing { display: grid; gap: var(--space-xs); min-width: 0; }
+.plan, .outline { display: block; width: 100%; border: var(--rule-hair) solid var(--color-ink); outline: var(--rule-hair) solid var(--color-rule); outline-offset: -6px;
+  background-color: var(--color-paper);
+  background-image: linear-gradient(var(--color-grid-2) 1px, transparent 1px), linear-gradient(90deg, var(--color-grid-2) 1px, transparent 1px), linear-gradient(var(--color-grid) 1px, transparent 1px), linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; background-position: var(--sheet-inset) var(--sheet-inset); }
+.outline { max-height: 45vh; }
+.outline .room, .outline polyline { fill: var(--color-paper-3); stroke: var(--color-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.outline polyline { fill: none; }
+.outline circle { fill: var(--color-pencil); }
+.outline text { fill: var(--color-ink); stroke: var(--color-paper); paint-order: stroke; text-anchor: middle; dominant-baseline: middle; font-family: var(--font-body); }
+.outline .room-label { font-weight: 500; }
+.outline .opening { stroke-linecap: butt; }
+.outline .wall { stroke: none; }
+.outline polygon.opening { stroke-width: 1; vector-effect: non-scaling-stroke; }
+.plan { height: 55vh; touch-action: none; user-select: none; }
 /* Colours and sizes come from the drawing (core/planSvg.ts); these are only for the screen. */
 .plan polygon, .plan polyline, .plan text { vector-effect: non-scaling-stroke; stroke-width: 2; }
 .plan .opening polygon, .plan .reference > * { stroke-width: 1; }
 .plan .opening text { stroke-width: 3; }
 .plan .room { cursor: move; }
-.plan .selected .room { stroke: #c0392b; stroke-width: 3; }
+.plan .selected .room { stroke: var(--color-pencil); stroke-width: 3; }
 .plan .reference, .plan .wall, .plan .opening, .plan text { pointer-events: none; }
 .plan .reference polyline { fill: none; }
 .has-reference .room { fill-opacity: .5; }
-.rotate { width: 100%; margin-top: .5rem; }
-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.undo { position: fixed; right: 1rem; bottom: 1rem; display: flex; gap: .5rem; z-index: 1; }
-.undo button { min-width: 48px; font-size: 1.2rem; box-shadow: 0 1px 4px #0004; }
-.undo ~ main { padding-bottom: 5rem; }
-.save-trouble { position: sticky; top: 0; z-index: 2; margin: 0; padding: .5rem 1rem; background: #fde8c8; border-bottom: 1px solid #c98a2b; }
-/* One line per Opening or Stub Wall: header, listed rows and the add-form share the same columns. */
-.openings { --cols: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 44px; }
-.openings.stub-walls { --cols: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 44px; }
-.openings.split-room { --cols: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
-.openings li, .add-opening, .openings .head { display: grid; grid-template-columns: var(--cols); gap: .25rem; align-items: center; }
-.openings li { border-bottom: 1px solid #dde; padding: .25rem 0; }
-.openings li > *, .add-opening > * { min-width: 0; width: 100%; padding: .5rem .3rem; }
-.openings .head { font-size: .8rem; color: #555; }
-.openings li .gap { grid-column: 1 / -1; margin: 0; padding: 0; }
-.outline .opening { stroke-linecap: butt; }
-.outline .wall { stroke: none; }
-.outline polygon.opening { stroke-width: 1; vector-effect: non-scaling-stroke; }
-.show-labels { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-bottom: .25rem; font-size: .9rem; }
-/* The whole label is the tap target; the box itself stays small. */
-.show-labels label { display: flex; align-items: center; gap: .35rem; min-height: 40px; cursor: pointer; }
-.show-labels input { flex: none; min-height: 0; padding: 0; margin: 0; width: 1.1rem; height: 1.1rem; }
-.text-size { display: flex; align-items: center; gap: .35rem; }
-.text-size button { min-height: 40px; padding: 0 .6rem; }
-.text-size output { min-width: 3.2em; text-align: center; }
-.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; padding: 0; margin: 0 0 .5rem; font-size: .85rem; }
-.legend li { display: flex; align-items: center; gap: .35rem; }
+
+/* Above the drawing: what it labels, the text size, then the key. */
+.show-labels { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-md); font-size: var(--text-sm); }
+.show-labels label { display: flex; align-items: center; gap: var(--space-xs); min-height: 40px; font-weight: 400; cursor: pointer; }
+.text-size { display: inline-flex; align-items: center; margin-left: auto; }
+.text-size button { min-width: var(--control); padding: 0 var(--space-xs); }
+.text-size output { min-width: 4.5em; align-self: stretch; display: grid; place-items: center; border-block: var(--rule-hair) solid var(--color-muted); font: 500 var(--text-sm)/1 var(--font-outlier); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); list-style: none; padding: 0; margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.legend li { display: flex; align-items: center; gap: var(--space-xs); }
 .legend span { width: 1.4rem; height: .7rem; border: 1px solid; }
-.export { display: flex; gap: .5rem; margin-top: 1rem; align-items: center; }
-.export button { flex: 1; }
-/* Desktop: forms on the left, the drawing on the right, pinned at the window's height, less the footer, while the forms scroll. */
+
+/* The forms beside it. */
+.forms { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); align-content: start; min-width: 0; }
+.ceiling { display: flex; align-items: center; gap: var(--space-sm); }
+.ceiling label.ceiling { flex: 1; }
+.ceiling input { max-width: 8rem; }
+.reference-floor { display: flex; align-items: center; gap: var(--space-sm); }
+.reference-floor select { flex: 1; }
+.rotate { justify-content: flex-start; }
+.fill { display: grid; gap: var(--space-xs); padding: var(--space-md); border: var(--rule-hair) dashed var(--color-pencil); }
+.export { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); font-weight: 500; }
+.export > :first-child { margin-left: var(--space-xs); }
+
+/* Walls: numbered in mono, each row a line of the schedule; the row being typed in lights up with its wall in the drawing. */
+.walls { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.walls li { display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-2xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.walls li:focus-within { background: var(--color-mark); box-shadow: 0 0 0 var(--space-2xs) var(--color-mark); }
+.walls .n { min-width: 2rem; color: var(--color-muted); font: 500 var(--text-sm)/1 var(--font-outlier); }
+.walls .length { flex: 1; }
+.walls .angle { flex: 0 0 4.5rem; }
+.walls li > button { border-color: transparent; background: none; padding: 0; color: var(--color-muted); }
+.walls li > button.turn { border-color: var(--color-muted); color: var(--color-ink); }
+@media (hover: hover) { .walls li > button:not(:disabled):hover { background: var(--color-paper-3); color: var(--color-ink); } }
+.walls .corner-spacer { flex: 0 0 calc(4.5rem + var(--control) + var(--space-2xs)); }
+.calculated { flex: 1; padding: 0 var(--space-sm); color: var(--color-muted); font: 500 var(--text-md)/var(--control) var(--font-outlier); }
+.close { display: grid; gap: var(--space-xs); }
+button.close { display: inline-flex; justify-self: start; }
+
+/* Openings, Stub Walls and Split: header, rows and the add-form share one set of columns. */
+.openings { display: grid; gap: var(--space-xs); padding-top: var(--space-lg); border-top: var(--rule-heavy) solid var(--color-ink); }
+.openings h2 { margin-bottom: var(--space-xs); }
+.openings { --cols: minmax(0, 1.8fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr) var(--control); }
+.openings.stub-walls { --cols: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr) var(--control); }
+.openings.split-room { --cols: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+.openings li, .add-opening, .openings .head { display: grid; grid-template-columns: var(--cols); gap: var(--space-2xs); align-items: center; }
+.openings .head { padding: 0; border: 0; color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; }
+.openings li > *, .add-opening > * { min-width: 0; width: 100%; }
+.openings li > select, .openings li > input, .add-opening > select, .add-opening > input { padding: 0 var(--space-xs); }
+.openings li .gap { grid-column: 1 / -1; margin: 0; }
+.add-opening { padding-top: var(--space-xs); }
+
+/* Desktop: forms on the left, the drawing on the right, pinned at the window's height less the bar and the footer, while the forms scroll. */
 @media (min-width: 60rem) {
-  /* ↶ ↷ sit in the right margin here, so the forms need no room left below for them. */
-  main.split { max-width: none; padding-right: 5rem; padding-bottom: 1rem; display: grid; grid-template: "head drawing" auto "forms drawing" 1fr / 28rem 1fr; column-gap: 1.5rem; }
+  .bar { padding-inline: var(--space-lg); }
+  main { padding-inline: var(--space-lg); }
+  main.split { max-width: none; padding-bottom: var(--space-lg); grid-template: "head drawing" auto "forms drawing" 1fr / 28rem minmax(0, 1fr); gap: var(--space-lg) var(--space-xl); }
   .split > .head { grid-area: head; }
   .split > .forms { grid-area: forms; }
-  .split > .drawing { grid-area: drawing; position: sticky; top: 1rem; align-self: start; height: calc(100vh - 2rem - var(--footer)); display: flex; flex-direction: column; }
-  .split .plan, .split .outline { flex: 1; min-height: 0; height: auto; max-height: none; }
-  .undo:has(~ main.split) { flex-direction: column; }
+  .split > .drawing { grid-area: drawing; position: sticky; top: calc(var(--bar) + var(--space-lg)); align-self: start; height: calc(100dvh - var(--bar) - 2 * var(--space-lg) - var(--footer)); grid-template-rows: auto auto minmax(0, 1fr); }
+  .split .plan, .split .outline { min-height: 0; height: 100%; max-height: none; }
+  /* ↶ ↷ join the bar. */
+  .undo { top: 0; bottom: auto; right: var(--space-lg); z-index: var(--z-toast); height: var(--bar); align-items: center; }
+  .undo button { min-width: var(--control); min-height: var(--control); background: var(--color-sheet); border-color: var(--color-sheet-rule); color: var(--color-sheet-ink); }
+  .undo ~ main { padding-bottom: var(--space-lg); }
 }
-/* Three columns; the right padding keeps the version clear of the fixed ↶ ↷ buttons. */
-:root { --footer: 3.5rem; }
-.footer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; height: var(--footer); padding: 0 5rem 0 1rem; border-top: 1px solid #dde; color: #555; font-size: .85rem; }
-.footer > :last-child { text-align: right; }
-.footer a { color: #1f3a5f; }
+@media (min-width: 60rem) and (hover: hover) { .undo button:not(:disabled):hover { background: var(--color-ink-2); } }
+@media (pointer: coarse) { :root { --control: 48px; } }
+
+.footer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-md); min-height: var(--footer); padding: 0 var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); color: var(--color-muted); font-size: var(--text-sm); }
+.footer > :last-child { justify-self: end; font-family: var(--font-outlier); }
+.footer a { color: var(--color-ink); }
+.footer a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+@media (max-width: 60rem) { .footer { grid-template-columns: auto auto; justify-content: start; column-gap: var(--space-lg); padding-block: var(--space-sm); padding-right: calc(var(--space-3xl) + var(--space-xl)); } .footer > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; } }
+@media (min-width: 60rem) { .footer { padding-inline: var(--space-lg); } }
+
 .print-page { display: none; }
 @media print {
   body > :not(.print-page) { display: none !important; }

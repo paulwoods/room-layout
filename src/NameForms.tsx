@@ -12,7 +12,7 @@ export function AddForm({ placeholder, button, onAdd }: { placeholder: string; b
   return (
     <form onSubmit={submit}>
       <input value={name} onChange={e => setName(e.target.value)} placeholder={placeholder} aria-label={placeholder} required />
-      <button>{button}</button>
+      <button className="primary">{button}</button>
     </form>
   )
 }
@@ -28,7 +28,7 @@ export function RenameForm({ name, label, onRename, onDone }: { name: string; la
   return (
     <form onSubmit={submit}>
       <input value={value} onChange={e => setValue(e.target.value)} aria-label={label} autoFocus required />
-      <button>Save</button>
+      <button className="primary">Save</button>
       <button type="button" onClick={onDone}>Cancel</button>
     </form>
   )

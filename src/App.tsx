@@ -8,6 +8,7 @@ import { HouseView } from './HouseView'
 import { Rewinds } from './RoomView'
 import { AddForm } from './NameForms'
 import { count } from './format'
+import { Icon } from './Icon'
 
 export function App() {
   const [houses, setHouses] = useState<House[]>([])
@@ -108,9 +109,9 @@ export function App() {
   if (unreachable) {
     return (
       <main>
-        <h1>Can't reach the server</h1>
+        <h1>Can’t reach the server</h1>
         <p>Your Houses are kept on the server, and it could not be reached.</p>
-        <button className="wide" onClick={() => location.reload()}>Try again</button>
+        <button className="primary" onClick={() => location.reload()}>Try again</button>
       </main>
     )
   }
@@ -129,7 +130,7 @@ export function App() {
       <main>
         <button className="back" onClick={() => go(place.route, 'replace')}>‹ {back}</button>
         <h1>Not found</h1>
-        <p>This {place.missing} doesn't exist.</p>
+        <p>This {place.missing} doesn’t exist.</p>
       </main>
     )
   }
@@ -140,8 +141,8 @@ export function App() {
       <Rewinds.Provider value={rewinds}>
         {banner}
         <div className="undo">
-          <button aria-label="Undo" disabled={!history.past.length} onClick={() => step(undo)}>↶</button>
-          <button aria-label="Redo" disabled={!history.future.length} onClick={() => step(redo)}>↷</button>
+          <button aria-label="Undo" disabled={!history.past.length} onClick={() => step(undo)}><Icon name="undo" /></button>
+          <button aria-label="Redo" disabled={!history.future.length} onClick={() => step(redo)}><Icon name="redo" /></button>
         </div>
         <HouseView house={house} onChange={updateHouse} onDelete={() => removeHouse(house.id)}
           floorId={place.route.floor} roomId={place.route.room} onOpen={to => go({ house: house.id, ...to }, 'down')} onBack={up} />
@@ -157,13 +158,13 @@ export function App() {
         {houses.map(h => (
           <li key={h.id}>
             <button className="row" onClick={() => go({ house: h.id }, 'down')}>
-              {h.name} <small>({count(h.floors.length, 'Floor')})</small>
+              <span>{h.name}</span> <small>{count(h.floors.length, 'Floor')}</small>
             </button>
           </li>
         ))}
       </ul>
       <AddForm placeholder="House name" button="Add House" onAdd={addHouse} />
-      <label className="wide file">
+      <label className="file">
         Import save-file
         <input type="file" accept=".json,application/json" onChange={e => importHouse(e.currentTarget)} />
       </label>
